@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Run from LedgerFlow. Never connect to an existing database.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+container=$(POSTGRES_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(24))')" \
+    docker run --pull=never --rm -d --network none --cpus 1 --memory 384m \
+    --tmpfs /var/lib/postgresql/data:size=128m -e POSTGRES_PASSWORD postgres:16-alpine \
+    -c listen_addresses='' -c shared_buffers=32MB)
+cleanup() {
+    docker stop -t 10 "$container" >/dev/null
+    test -z "$(docker ps -aq --filter "id=$container")"
+    echo "Temporary container removed"
+}
+trap cleanup EXIT
+for attempt in {1..60}; do
+    if docker exec "$container" sh -c 'test "$(cat /proc/1/comm)" = postgres && pg_isready -U postgres -q'; then
+        break
+    fi
+    sleep 0.5
+done
+sql() {
+    docker exec -i "$container" psql -XqAt -v ON_ERROR_STOP=1 -U postgres -d "$db" "$@"
+}
+db=postgres
+sql -c 'SHOW server_version'
+sql < sql/migrations/001_source.sql
+python3 -B -m generators.fixture seed | sql
+sql < sql/analysis/batch_cash.sql | python3 -B tests/verify_cash.py
+sql < tests/constraints.sql
+echo 'Constraint rejection checks passed'
