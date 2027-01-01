@@ -19,6 +19,11 @@ erDiagram
     settlements ||--o| bank_transactions : credited
 ```
 
+## Reading the diagram
+Read each line from parent to child. The two bars on the left mean each child points to exactly one parent. On the right, a circle allows zero, a bar means one and a fork means many. An order can have several attempts. An attempt can have at most one payment. The allocation table lets a batch group several payments while keeping each payment in at most one batch. A batch may still lack a bank row.
+
+A primary key identifies one row. Each foreign key below targets the same-named primary key in its parent table. For example, settlement_items.payment_id points to payments.payment_id. The composite allocation key identifies the pair, while the separate unique payment_id also prevents assigning that capture to a second batch.
+
 All columns are required. IDs are synthetic text. Each reference is a foreign key to the corresponding entity. Amounts and charged fees are bigint paise. All time fields are timestamptz. The diagram shows intended populated batches. SQL alone permits empty headers.
 
 | Table and grain | Primary key | References | Other columns |
@@ -35,7 +40,20 @@ All columns are required. IDs are synthetic text. Each reference is a foreign ke
 | settlement_items, one capture allocation | settlement_id + payment_id | both key fields, payment_id unique | charged_fee reported by gateway |
 | bank_transactions, one matched inbound deposit | bank_id | settlement_id unique | amount credited, credited_at posting |
 
-The unique rate index supports effective-date lookup. Attempt and refund indexes help inspect histories. The partial unique index limits captured attempts per order. Capture time plus ID provides stable ordering for equal timestamps. Incremental updates will need a separate change cursor.
+## Precision and constraints
+Store INR as whole paise in signed 64-bit bigint. One rupee is 100 paise. Rates use integer basis points, so 230 means 2.30%. The [Python fee](../generators/money.py) adds 5,000 before integer division by 10,000 for nonnegative half-up rounding. [SQL](../sql/analysis/batch_cash.sql) casts to numeric before multiplication to preserve precision and avoid bigint product overflow. At 500 paise, 11.5 paise rounds to 12. Round each capture before summing. Store instants with time zones, exchange UTC and use Asia/Kolkata for business dates.
+
+## Why 19 indexes?
+PostgreSQL creates 11 primary-key indexes and four unique-constraint indexes. The latter enforce one rate per merchant, gateway and effective instant, one payment per attempt, one allocation per payment and one deposit per batch. The rate key also supports historical lookups. Migration 001 defines four more indexes.
+
+| Index | Key and purpose |
+|---|---|
+| attempts_by_order | order_id, attempted_at for the retry history |
+| one_capture_per_order | Unique order_id only where status is captured. Failed retries remain legal. |
+| payments_by_capture | captured_at, payment_id for deterministic ordering when timestamps tie |
+| refunds_by_payment | payment_id, requested_at for chronological return review |
+
+Indexes cost storage and work on writes. These choices reflect intended access paths. No speedup was measured. A capture timestamp alone cannot identify later edits.
 
 SQL enforces positive amounts, nonnegative fees, allowed status values, keys and uniqueness. The [snapshot checker](../generators/checks.py) additionally checks capture status and amount, party agreement, rate selection, cumulative refunds and allocation coverage. The source stores current states, not transition history. Refund completion times, post-settlement adjustments, split deposits, unmatched bank rows, concurrent writes and transitions need further controls. Raw file intake will retain unknown references outside these tables.
 

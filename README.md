@@ -4,7 +4,7 @@ Every transaction accounted for.
 
 Follow synthetic payments from order to bank credit. The first slice models INR captures, gateway fees, refunds and grouped settlements. The lakehouse and public application are planned.
 
-[Learning guide](docs/learning/README.md) · [Code walkthrough](docs/learning/code-walkthrough.md) · [SQL explained](docs/learning/important-sql-queries.md) · [Presentation notes](docs/learning/project-presentation.md)
+[M01–M02 retrospective](docs/m01-m02.md) · [Learning guide](docs/learning/README.md) · [Code walkthrough](docs/learning/code-walkthrough.md) · [SQL explained](docs/learning/important-sql-queries.md) · [Presentation notes](docs/learning/project-presentation.md)
 
 Start with [business rules](docs/business.md), [target architecture](docs/architecture.md) and [milestones](PROGRESS.md). See [working agreements](AGENTS.md) for contribution conventions.
 

@@ -15,3 +15,18 @@ Python tests check timing, amounts and source relationships quickly. PostgreSQL 
 
 **What would you improve before using this for live money?**
 I would add controls for concurrent refunds, incomplete files, late corrections and replay. The current checker operates on small snapshots. It does not establish production throughput or crash recovery.
+
+**How does the database distinguish retries from double captures?**
+One order may have multiple tries but only one successful full capture. A partial unique index on order_id for captured attempts allows the A0 failure and A1 success together. It would need revisiting for split payments.
+
+**Why does settlement_items need a unique payment ID as well as a composite key?**
+The pair prevents repeating the same payment within the same batch. The payment-only constraint also blocks moving a copy into a different batch. The [negative SQL tests](../../tests/constraints.sql) try exactly that with P8.
+
+**Why round per capture before adding fees?**
+At 230 basis points two 500-paise payments each incur 12 paise after rounding. Pricing their combined 1,000 paise once yields 23 paise. The contract charges per capture, so 24 is correct. [Precision rules](../source.md)
+
+**How do you distinguish a missing settlement from a missing credit?**
+I check allocation coverage first. P3 and P27 in the configurable sample lack allocations. In the fixed fixture S3 exists but has no deposit. A left join from batches finds the second problem only.
+
+**What does the CI job prove?**
+The configured job compiles Python files and runs the local unit suite, including exports in both modes. A syntax pass alone cannot establish correct totals. Real PostgreSQL constraints need the separate [integration check](../../scripts/check_postgres.sh). Only the local commands have been verified.

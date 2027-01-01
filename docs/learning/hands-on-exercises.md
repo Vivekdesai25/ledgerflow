@@ -1,10 +1,23 @@
-# Three short exercises
+# Six exercises
 Use the [command guide](commands-cheatsheet.md) from the repository root. Predict each result before running it. All changes below stay in memory.
 
-## 1. Find a shared deposit
+## M01 · Foundation and requirements
+
+### A. Check repository boundaries
+Run `git rev-parse --show-toplevel` and `git check-ignore .env data/example.csv`. Confirm the root ends in projects/ledgerflow and both paths are ignored. No file creation is needed. Explain why a generated dataset should stay outside the change history.
+
+### B. Write an acceptance example
+Using the [business rules](../business.md), calculate the fee, expected credit and shortfall for a ₹1,000 capture at 230 basis points with no refund and a ₹900 deposit. Write one sentence explaining the discrepancy without guessing its cause. Check your numbers against ₹23, ₹977 and ₹77.
+
+### C. Review the architecture
+Sketch two paths from the [implemented diagram](architecture-explained.md). Mark where E4 can be inspected and where a second bank row for S8 is rejected. Compare with the [target](../architecture.md) and name one planned step. Expected answers are Python gateway checks, PostgreSQL uniqueness and, for example, scheduled ingestion.
+
+## M02 · Source implementation
+
+### 1. Find a shared deposit
 Run the default settlements and bank exports. Which payment IDs share S8? Look for P8 and P9 and one B8 deposit of 146,550 paise. Explain why adding the deposit once per item doubles the total.
 
-## 2. Move the cutoff
+### 2. Move the cutoff
 ```bash
 python3 -B - <<'PY'
 from datetime import datetime
@@ -20,7 +33,7 @@ PY
 
 Expect pending, missing, then late with zero shortfall. Change the last time to 06:59 and explain why the bank row is still invisible.
 
-## 3. Find missing settlement items
+### 3. Find missing settlement items
 ```bash
 python3 -B - <<'PY'
 import tomllib

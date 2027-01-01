@@ -1,7 +1,8 @@
 # Commands from the LedgerFlow root
-Use Python 3.12 in Bash. These commands print results without saving generated files.
+Use Python 3.12 in Bash. The generator prints exports to standard output without saving datasets.
 
 ```bash
+python3 -m compileall -q -f generators tests
 python3 -B -m unittest discover -s tests -v
 python3 -B -m unittest discover -s tests -k deadline
 python3 -B -m generators.fixture bank
@@ -10,7 +11,9 @@ python3 -B -m generators.fixture settlements
 python3 -B -m generators.fixture seed
 ```
 
-M02 has 20 tests, including one matching deadline. Expect six bank CSV rows plus a header, nine JSON deliveries, seven settlement headers with eight items, and a PostgreSQL COPY script. Printing the script leaves databases untouched.
+The first two commands reproduce the [CI steps](../../.github/workflows/checks.yml). compileall forces a quiet syntax check including scripts outside test discovery and writes ignored bytecode caches. unittest discovers tests under tests, -v prints each result and -B suppresses new bytecode during testing. The -k filter runs matching names only. The workflow accepts manual runs and relevant pull requests, uses read-only repository access and installs no project packages.
+
+M02 now has 21 tests, including one matching deadline. Expect six bank CSV rows plus a header, nine JSON deliveries, seven settlement headers with eight items, and a PostgreSQL COPY script. Printing the script leaves databases untouched.
 
 ## Change the sample
 ```bash

@@ -18,6 +18,6 @@ Budget in hours. Each milestone includes tests and learning notes. P0 covers the
 
 ## Handover · 2027-01-01
 - Foundation and source work integrated on main. No remote. [Learning guide](docs/learning/README.md) covers M01–M02 and is part of milestone completion.
-- M02 passed 20 Python tests and repeatability checks for four CLI formats in both modes. PostgreSQL 16.16 recreated 11 tables in each of two fresh databases. Seven default batches matched independent expectations, including missing S3 and grouped S8. Seven invalid writes rejected. [Walkthrough](docs/learning/concepts.md).
+- M02 checkpoint passed 21 Python tests and repeatability checks for four CLI formats in both modes. PostgreSQL 16.16 recreated 11 tables in each of two fresh databases. Seven default batches matched independent expectations, including missing S3 and grouped S8. Seven invalid writes rejected. [Walkthrough](docs/learning/concepts.md).
 - Config seed 42 produced 40 orders, 33 captures, 31 batches and 26 credits totaling 5,972,950 paise. Sample integration checked counts and bank total. Only the default fixture has a full independent batch oracle. No live services required. GitHub Actions unrun.
-- Next M03 P0. Start feature/incremental-ingestion from main. Define file and run audit tables, immutable raw landing and a change cursor. Test repeat delivery, partial failure and late corrections before advancing a watermark. No current local blocker.
+- [M01–M02 checkpoint](docs/m01-m02.md) verified local CI commands, both export modes, schema counts and teaching examples. M03 remains unstarted pending direction.
