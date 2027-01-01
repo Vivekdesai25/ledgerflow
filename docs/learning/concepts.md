@@ -1,0 +1,21 @@
+# First investigation · where did ₹424.90 go?
+
+## Beginner
+An attempt is a try at paying. A capture actually collects money. A bank deposit can cover several captures. In the [fixture](../../generators/fixture.py), A0 fails before A1 succeeds. E4 arrives twice but records one capture. P8 and P9 together produce just one ₹1,465.50 credit.
+
+| Default snapshot at 2027-01-03 UTC | INR |
+|---|---:|
+| Captured | 4,500.00 |
+| Less expected fees at 2.30% | 103.50 |
+| Less successful partial refund | 125.00 |
+| Expected | 4,271.50 |
+| Less missing S3 and excess S5 fee | 196.40 |
+| Received | 4,075.10 |
+
+S7 arrived late but is already in received cash. Counting it again would inflate the gap.
+
+## Developer · reconcile the difference
+The total gap is ₹424.90. Of that, ₹228.50 is expected fees plus the refund. Of the remaining ₹196.40, S3 accounts for ₹195.40 in expected cash with no observed deposit, and S5 is ₹1 short. [Business rules](../business.md) define gross fees, refund treatment and the credit deadline.
+
+## Interview · what can we prove?
+S5 has a measured shortfall. S3 has an outstanding balance. An absent bank row leaves the actual amount unknown. Treating both as measured losses would overstate what the evidence supports. See the [SQL explanation](important-sql-queries.md).

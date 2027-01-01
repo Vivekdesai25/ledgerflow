@@ -1,0 +1,19 @@
+# Debugging notebook
+These observations come from local M02 fixture investigations. They are reproducible examples, with no production incident implied.
+
+## Why did S7 disappear?
+I queried the same snapshot with three UTC cutoffs on 2027-01-02. The source held a B7 row throughout. [compare_credits](../../generators/checks.py) hides it until its posting time.
+
+| Cutoff UTC | Visible paise | Status |
+|---|---:|---|
+| 06:07, exactly due | unknown | pending |
+| 06:08 | unknown | missing |
+| 07:00, posted | 58,620 | late |
+
+The strict deadline comparison explains the first transition. The posting clears the shortfall while retaining evidence of lateness. Check the cutoff and timezone before changing any data. [Repeat the investigation](hands-on-exercises.md).
+
+## Why did one repeated ID fail?
+I appended a copy of E1 in memory with occurred_at changed to 08:00 UTC. The checker raised `ValueError: conflicting event`. E4's identical repeat was accepted and flagged. Comparing only IDs would conceal this difference. Regenerating the fixed snapshot restores the original in-memory inputs. The [conflicting delivery test](../../tests/test_source.py) reproduces the check.
+
+## Local environment
+The first Docker image listing hit a socket permission denial in a restricted shell. The authorized Docker check found no cached PostgreSQL image. After the approved pull, the [integration script](../../scripts/check_postgres.sh) passed on PostgreSQL 16.16. Check execution context and image availability separately. No socket permission change was needed.

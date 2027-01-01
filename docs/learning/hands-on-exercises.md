@@ -1,0 +1,38 @@
+# Three short exercises
+Use the [command guide](commands-cheatsheet.md) from the repository root. Predict each result before running it. All changes below stay in memory.
+
+## 1. Find a shared deposit
+Run the default settlements and bank exports. Which payment IDs share S8? Look for P8 and P9 and one B8 deposit of 146,550 paise. Explain why adding the deposit once per item doubles the total.
+
+## 2. Move the cutoff
+```bash
+python3 -B - <<'PY'
+from datetime import datetime
+from generators.fixture import generate
+from generators.checks import inspect_snapshot
+
+tables, events = generate()
+for clock in ("06:07", "06:08", "07:00"):
+    cutoff = datetime.fromisoformat(f"2027-01-02T{clock}:00Z")
+    print(clock, inspect_snapshot(tables, events, cutoff)["cash"]["S7"])
+PY
+```
+
+Expect pending, missing, then late with zero shortfall. Change the last time to 06:59 and explain why the bank row is still invisible.
+
+## 3. Find missing settlement items
+```bash
+python3 -B - <<'PY'
+import tomllib
+from pathlib import Path
+from generators.sample import Settings, sample
+
+settings = Settings(**tomllib.loads(Path("config/sample.toml").read_text()))
+tables, events = sample(settings, 42)
+paid = {row["payment_id"] for row in events}
+allocated = {row["payment_id"] for row in tables["settlement_items"]}
+print(len(paid), len(allocated), sorted(paid - allocated))
+PY
+```
+
+Expect `33 31 ['P27', 'P3']`. Sets collapse repeated deliveries. Explain why this proves allocation coverage for the generated IDs but cannot detect conflicting payloads. Compare the [debugging notes](debugging-notes.md).

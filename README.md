@@ -4,6 +4,8 @@ Every transaction accounted for.
 
 Follow synthetic payments from order to bank credit. The first slice models INR captures, gateway fees, refunds and grouped settlements. The lakehouse and public application are planned.
 
+[Learning guide](docs/learning/README.md) · [Code walkthrough](docs/learning/code-walkthrough.md) · [SQL explained](docs/learning/important-sql-queries.md) · [Presentation notes](docs/learning/project-presentation.md)
+
 Start with [business rules](docs/business.md), [target architecture](docs/architecture.md) and [milestones](PROGRESS.md). See [working agreements](AGENTS.md) for contribution conventions.
 
 ## Quick start
@@ -17,7 +19,7 @@ python3 -B -m generators.fixture settlements
 python3 -B -m generators.fixture seed
 ```
 
-All exports go to stdout. The seed is psql input. See the [dictionary and ER diagram](docs/source.md) and [cash walkthrough](docs/learning/first-batch.md).
+All exports go to stdout. The seed is psql input. See the [dictionary and ER diagram](docs/source.md) and [cash walkthrough](docs/learning/concepts.md).
 
 ## Optional PostgreSQL verification
 Only on a **fresh, empty local development database** named ledgerflow_dev with schema creation rights. No service is required for Python tests. The migration and seed each run once and fail on conflicts. Repeat in another empty database. No reset commands are included.
