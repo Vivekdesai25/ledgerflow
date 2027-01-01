@@ -1,0 +1,35 @@
+[gateway]
+format = "json"
+schema_version = 1
+strategy = "checksum"
+watermark = "batch_id"
+business = "payment_id"
+event = "event_id"
+timestamp = "occurred_at"
+destination = "ingestion.records"
+required = ["event_id", "payment_id", "amount", "status", "occurred_at"]
+statuses = ["captured"]
+
+[bank]
+format = "csv"
+schema_version = 1
+strategy = "checksum"
+watermark = "batch_id"
+business = "settlement_id"
+event = "bank_id"
+timestamp = "credited_at"
+destination = "ingestion.records"
+required = ["bank_id", "settlement_id", "amount", "credited_at"]
+statuses = []
+
+[payments]
+format = "postgres"
+schema_version = 1
+strategy = "change_log"
+watermark = "change_id"
+business = "payment_id"
+event = "change_id"
+timestamp = "captured_at"
+destination = "ingestion.records"
+required = ["change_id", "changed_at", "payment_id", "attempt_id", "rule_id", "amount", "captured_at"]
+statuses = []

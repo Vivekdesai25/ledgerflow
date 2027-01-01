@@ -29,4 +29,23 @@ At 230 basis points two 500-paise payments each incur 12 paise after rounding. P
 I check allocation coverage first. P3 and P27 in the configurable sample lack allocations. In the fixed fixture S3 exists but has no deposit. A left join from batches finds the second problem only.
 
 **What does the CI job prove?**
-The configured job compiles Python files and runs the local unit suite, including exports in both modes. A syntax pass alone cannot establish correct totals. Real PostgreSQL constraints need the separate [integration check](../../scripts/check_postgres.sh). Only the local commands have been verified.
+The configured job compiles Python files and runs the local unit suite, including exports in both modes. A syntax pass alone cannot establish correct totals. The workflow also runs the [PostgreSQL integration check](../../scripts/check_postgres.sh) on a standard hosted runner.
+
+## M03 · Ingestion trade-offs
+**Why not use the newest captured_at value?**
+Equal timestamps and corrections to historical captures can be missed. Ordered change IDs track writes independently of business time. Locking before allocation also prevents a later ID from committing ahead of an earlier uncommitted ID.
+
+**Why keep both a checksum and an event key?**
+The checksum catches renamed copies cheaply. A reordered file has different bytes, so I still check event identity and normalized financial facts within the same producer scope.
+
+**How do you handle a conflicting duplicate?**
+I retain the original accepted fact and quarantine the conflicting row with a reason and evidence reference. A payment update is legitimate when it arrives through the versioned database change log.
+
+**What happens after a crash at commit time?**
+I inspect the durable run. Success and the watermark commit together. If the work rolled back, a retry can process the saved bytes. A committed replay skips. This provides idempotent effects under repeated delivery, without guaranteeing exactly-once transport.
+
+**Why advance past rejected rows?**
+A row-level reject is accounted for and recoverable from the original batch. Blocking all good rows would delay unrelated payments. An unreadable document fails the whole attempt because its record boundaries cannot be trusted.
+
+**What limits concurrency?**
+A session lock permits one ingestion worker. This simplifies abandoned-run recovery. Higher throughput would require partitioned ownership and carefully coordinated checkpoint updates.

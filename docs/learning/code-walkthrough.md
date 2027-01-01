@@ -8,3 +8,9 @@ P6 is a ₹500 capture with a ₹125 refund. The gateway charges ₹11.50 on the
 5. For the SQL path, emit_seed writes COPY blocks. [verify_cash.py](../../tests/verify_cash.py) checks [batch query](../../sql/analysis/batch_cash.sql) output independently of the Python checker.
 
 **Interview trade-off** · Indexing rows in memory makes IDs easy to follow. All rows must fit in memory. The configurable generator caps orders at 100, so this exercise establishes correctness on small cases only.
+
+## M03 · Follow a retry
+1. The [CLI](../../ingestion/__main__.py) opens one [psql session](../../ingestion/database.py) in the selected test container. The [runner](../../ingestion/runner.py) acquires a session lock, recovers orphan attempts and loads the [contract](../../config/sources.toml).
+2. process reads a file, extracts ordered changes or retrieves saved bytes. register looks up the scoped checksum and starts a numbered attempt. Filename changes do not alter the checksum.
+3. apply_batch parses rows and starts a transaction. classify uses [normalization](../../ingestion/validation.py), compares payloads and records outcomes. Partial unique indexes protect accepted event and business versions.
+4. Run 5 of the [demo](../../ingestion/demo.py) raises an interruption before the watermark write. Run 6 uses the same batch ID and a new attempt. Check the [expected counters](../../tests/ingestion_postgres.py).

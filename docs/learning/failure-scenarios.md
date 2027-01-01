@@ -11,4 +11,8 @@ These are synthetic cases. An observed discrepancy can be a valid test result. A
 
 The [SQL negative tests](../../tests/constraints.sql) catch specific errors in nested blocks. If an invalid write succeeds, the test raises its own exception. This distinguishes expected rejection from an unrelated SQL failure.
 
-**Recovery boundary** · Today recovery means correcting the input or test setup and rerunning a snapshot. Durable rejects, checkpoint restart and automatic replay are planned.
+## M03 recovery
+- Bad CSV header or invalid JSON document means FAILED. Inspect the run and preserved file, then send a corrected delivery. A malformed row inside a valid array is quarantined individually.
+- A crash before commit leaves the old cursor intact. Check audit, rerun the exact input or replay the batch ID. A dead session can leave RUNNING until the next lock holder marks it INTERRUPTED.
+- If the response was lost after commit, inspect SUCCEEDED. Replaying the batch skips the delivery. Never reset watermarks to fix an uncertain response.
+- Tests interrupt registration, row processing, staging, the pre-watermark boundary and the response after commit. See [integration tests](../../tests/ingestion_postgres.py).

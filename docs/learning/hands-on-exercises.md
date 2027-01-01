@@ -1,4 +1,4 @@
-# Six exercises
+# Eight exercises
 Use the [command guide](commands-cheatsheet.md) from the repository root. Predict each result before running it. All changes below stay in memory.
 
 ## M01 · Foundation and requirements
@@ -49,3 +49,11 @@ PY
 ```
 
 Expect `33 31 ['P27', 'P3']`. Sets collapse repeated deliveries. Explain why this proves allocation coverage for the generated IDs but cannot detect conflicting payloads. Compare the [debugging notes](debugging-notes.md).
+
+## M03 · Replay and recovery
+
+### 1. Compare a file with its replay
+In the [fresh lab](commands-cheatsheet.md) run the first two gateway commands and audit. Compare batch_id, run_id and attempt. Expect one batch, two runs, attempts 1 and 2, and no additional accepted captures. Explain why changing the scope would break the experiment.
+
+### 2. Recover and backfill
+Run `./scripts/check_postgres.sh` outside the lab. Cover the last three lines of the demo table and predict their totals. The interruption leaves 150,000 paise, recovery raises it to 240,000 and backfill reaches 340,000. Explain why the last two marks both equal 4 using the [transaction diagram](../architecture.md).

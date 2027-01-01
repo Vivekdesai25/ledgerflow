@@ -16,9 +16,12 @@ flowchart LR
   H[Hand-written expectations] --> V
 ```
 
-The [ER diagram](../source.md) describes relationships inside PostgreSQL. Python checks see raw gateway events as well. The database test loads generated COPY statements directly. The JSON and CSV exports are separate outputs. There is no file ingestion service yet.
+The [ER diagram](../source.md) describes relationships inside PostgreSQL. Python checks see raw gateway events as well. The database test loads generated COPY statements directly. The JSON and CSV exports are separate outputs. M03 reads these exports separately from the original snapshot tests.
 
 ## Design trade-off
 Two checks catch different defects. Python can see replayed E4. SQL can expose a join that repeats a bank credit. Both share generated inputs, so the independent [expected amounts](../../tests/fixtures/expected.json) matter. Only the fixed fixture has this complete comparison.
 
-**Planned** · The [target diagram](../architecture.md) adds incremental ingestion, distributed processing, orchestration, reporting and publication.
+**Planned** · The [target diagram](../architecture.md) adds distributed processing, orchestration, reporting and publication.
+
+## M03 · Two commit boundaries
+Follow the [M03 diagram](../architecture.md). First persist input and register a run. Then commit row decisions, success and the watermark together. A rollback preserves the attempt and original delivery. Storing everything in one transaction would also erase evidence of the failed attempt. The separate registration means an abandoned run needs recovery.

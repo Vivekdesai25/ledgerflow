@@ -17,3 +17,13 @@ I appended a copy of E1 in memory with occurred_at changed to 08:00 UTC. The che
 
 ## Local environment
 The first Docker image listing hit a socket permission denial in a restricted shell. The authorized Docker check found no cached PostgreSQL image. After the approved pull, the [integration script](../../scripts/check_postgres.sh) passed on PostgreSQL 16.16. Check execution context and image availability separately. No socket permission change was needed.
+
+## M03 · The lab exited without printing a run
+During a scripted lab check the database setup passed, but the nested shell received no commands. Docker exec with interactive input had consumed the here-document during a psql -c call. I changed [the script](../../scripts/check_postgres.sh) to attach standard input only when SQL actually comes from a stream. Repeating the same check printed all six attempts and audit history. A successful setup exit alone had been insufficient evidence.
+
+## M03 · Passing tests followed by exit code 1
+An independent review observed a failure after the PostgreSQL tests passed. The old EXIT trap checked once immediately after `docker stop`. A container started with `--rm` can still appear in that first listing. Simulating a delayed removal reproduced exit 1 and showed that the trap could also replace an earlier test failure code of 42.
+
+The [cleanup trap](../../scripts/check_postgres.sh) saves the incoming status and checks the exact container ID immediately, then up to 20 more times at 250 ms intervals. A stop error, listing error or timeout is reported and fails an otherwise successful run. An existing test failure keeps its original code.
+
+Ten simulated cases covered immediate and delayed removal, timeout and both Docker command failures with incoming codes 0 and 42. Three consecutive runs with cached PostgreSQL each passed all 11 integration tests, exited 0 and left no test containers.
