@@ -7,9 +7,30 @@ container=$(POSTGRES_PASSWORD="$(python3 -c 'import secrets; print(secrets.token
     --tmpfs /var/lib/postgresql/data:size=128m -e POSTGRES_PASSWORD postgres:16-alpine \
     -c listen_addresses='' -c shared_buffers=32MB)
 cleanup() {
-    docker stop -t 10 "$container" >/dev/null
-    test -z "$(docker ps -aq --filter "id=$container")"
-    echo "Temporary container removed"
+    local status=$? remaining poll
+    if docker stop -t 10 "$container" >/dev/null; then
+        # --rm can finish asynchronously after stop returns.
+        for poll in {0..20}; do
+            if ! remaining=$(docker ps -aq --filter "id=$container"); then
+                echo "Could not verify removal of $container" >&2
+                break
+            fi
+            if [[ -z "$remaining" ]]; then
+                echo "Temporary container removed"
+                exit "$status"
+            fi
+            if (( poll == 20 )); then
+                echo "Timed out waiting for Docker to remove $container" >&2
+                break
+            fi
+            sleep 0.25
+        done
+    else
+        echo "Failed to stop temporary container $container" >&2
+    fi
+    # Cleanup failures must fail a passing suite without masking a test failure.
+    if (( status == 0 )); then status=1; fi
+    exit "$status"
 }
 trap cleanup EXIT
 for attempt in {1..60}; do
