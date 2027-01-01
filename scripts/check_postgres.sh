@@ -24,6 +24,12 @@ sql() {
 db=postgres
 sql -c 'SHOW server_version'
 sql < sql/migrations/001_source.sql
+schema=$(sql -c "SELECT count(*) FILTER (WHERE contype = 'p'),
+    count(*) FILTER (WHERE contype = 'f'),
+    (SELECT count(*) FROM pg_indexes WHERE schemaname = 'source')
+    FROM pg_constraint WHERE connamespace = 'source'::regnamespace")
+echo "Source primary keys|foreign keys|indexes: $schema"
+test "$schema" = '11|14|19'
 python3 -B -m generators.fixture seed | sql
 sql < sql/analysis/batch_cash.sql | python3 -B tests/verify_cash.py
 sql < tests/constraints.sql
