@@ -27,3 +27,17 @@ LEFT JOIN source.bank_transactions t USING (settlement_id)
 This keeps S3 with expected 19,540 and NULL for actual, shortfall and late. An inner join would hide it. S7 has late=true and a zero shortfall. SQL compares stored timestamps. The [Python checker](../../generators/checks.py) additionally handles a cutoff.
 
 **Interview limit** · The query starts from allocations. A capture without an allocation cannot appear. Try [exercise 3](hands-on-exercises.md) to see why a separate coverage check matters.
+
+## M03 · Reconcile the loader
+[inspect.sql](../../sql/ingestion/inspect.sql) ranks attempts with row_number partitioned by source and scope. Ordering by run_id descending puts the newest attempt first even when timestamps tie. Filtered counts separate repeated files from duplicate events. The final HAVING query should return zero rows. It compares successful run counts with actual row decisions.
+
+```sql
+SELECT source, scope, count(*) AS facts,
+       sum((payload->>'amount')::bigint) AS paise
+FROM ingestion.current_records
+GROUP BY source, scope;
+```
+
+The demo gateway scope has six facts worth 340,000 paise. The view selects the highest accepted version of each business key. Summing every payment version would count corrections twice. Keep bank and gateway totals separate.
+
+For rejects, join records to runs on run_id and batches on batch_id. Inspect reason, row_no and checksum before opening the original evidence. Inspect historical rejects even after a corrected delivery succeeds.

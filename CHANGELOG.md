@@ -1,5 +1,7 @@
 # Changelog
 ## Unreleased
+- Add M03 scoped file and payment change ingestion, raw evidence, row quarantine, audit history, incremental cursors and recovery.
+- Add a disposable CLI lab, seven-run demo and PostgreSQL integration checks in CI.
 - Document the M01–M02 review, add syntax and export checks, and verify the PostgreSQL catalog.
 - Organize the M01–M02 learning guide around the default cash investigation and reproducible exercises.
 - Define the INR settlement contract, system boundaries and local development workflow.

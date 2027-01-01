@@ -1,6 +1,6 @@
 # Target architecture
 
-The first slice uses Python fixtures and a PostgreSQL source contract. The rest is a design for later milestones.
+M03 adds [incremental intake](ingestion.md) to the Python fixtures and PostgreSQL source. The full diagram below is the target. Only gateway JSON, bank CSV and PostgreSQL payment changes currently feed the ingestion schema.
 
 ```mermaid
 flowchart TD
@@ -28,3 +28,20 @@ CSV alone is easy to replay but cannot enforce relationships between an attempt,
 Advance a source watermark only after successful validation and durable writes. Keep source identifiers and run IDs through retries and backfills. Isolate orchestration from Spark memory use. Delta supplies versioned state, while a narrow Parquet export avoids coupling DuckDB to a particular Delta reader. Use dbt tests before publishing aggregates. A failed export leaves the last good snapshot available.
 
 The browser gets only synthetic, bounded artifacts with freshness and coverage. Trace a transaction, explain money flows and label simulated failures. Use Vite, Tailwind and ECharts with configurable base paths. No database credentials or live administrative endpoints. Verify hosting terms and get permission before release.
+
+## ADR 002 · M03 implemented path
+```mermaid
+flowchart LR
+    F[Gateway JSON and bank CSV] --> B[Scoped bytes and checksum]
+    P[Source payments] --> C[Serialized change log]
+    C --> B
+    B --> R[Register attempt]
+    R --> T{Validate and classify}
+    T --> D[Accepted, duplicate or quarantined row]
+    D --> W[Commit detail, cursor and success together]
+    T --> X[Rollback work and retain failed attempt]
+    X --> R
+    W --> V[Latest accepted versions]
+```
+
+Business timestamps miss later updates. A small trigger log provides ordered payment versions at the cost of serializing writers. Files use an identity ledger because arrivals can be out of order. Original bytes stay in PostgreSQL with run lineage. The current view and raw evidence provide a future export boundary. No Parquet export is implemented here.

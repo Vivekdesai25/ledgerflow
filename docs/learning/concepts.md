@@ -19,3 +19,10 @@ The total gap is ₹424.90. Of that, ₹228.50 is expected fees plus the refund.
 
 ## Interview · what can we prove?
 S5 has a measured shortfall. S3 has an outstanding balance. An absent bank row leaves the actual amount unknown. Treating both as measured losses would overstate what the evidence supports. See the [SQL explanation](important-sql-queries.md).
+
+## M03 · What changed since last time?
+A full load considers the entire supplied input. An incremental load handles another delivery or just database changes after a saved position. A watermark is that position. It is safe to advance only when the records or their rejection evidence are durable. Idempotency means that repeating the same delivery leaves the same financial result.
+
+Consider a capture from Monday corrected on Friday. Monday is event time. Friday's database write supplies source change time. The batch receipt timestamp is ingestion time. The row classification timestamp is processing time. File exports have no reliable change timestamp. Two captures can share an event timestamp, and a later correction may still show Monday. A strict timestamp filter would miss rows. M03 uses a change sequence for payments and a checksum ledger for files.
+
+A backfill deliberately reads history without moving the normal cursor. In [run 7](../ingestion.md) the balance gains ₹1,000 while the cursor stays at 4.

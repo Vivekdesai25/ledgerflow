@@ -2,7 +2,7 @@
 These are rehearsal targets for M01–M02. The longer versions include live demonstrations. Use the [commands](commands-cheatsheet.md) and open the [ER diagram](../source.md) before starting.
 
 ## 30 seconds · elevator pitch
-“I built a way to explain why a merchant’s bank deposit can be smaller than the payments customers made. In my synthetic example, the merchant collected ₹4,500. After fees and a refund, ₹196.40 still needed explaining. I traced that to a missing deposit and a one-rupee overcharge. I used Python to generate the evidence and PostgreSQL to check the numbers.”
+“I built a way to explain why a merchant’s bank deposit can be smaller than the payments customers made. In my synthetic example, the merchant collected ₹4,500. After fees and a refund, ₹196.40 still needed explaining. I traced that to a missing deposit and a one-rupee overcharge. I used Python and PostgreSQL and tested retries without double-counting.”
 
 ## 2 minutes · recruiter explanation
 “Imagine you run an online store. Customers paid ₹4,500, but your bank shows ₹4,075.10. Where did the rest go? That question is the starting point for LedgerFlow.
@@ -13,7 +13,7 @@ These are rehearsal targets for M01–M02. The longer versions include live demo
 
 “In this example, the expected fees were ₹103.50 and a customer got ₹125 back. That left ₹196.40 to investigate. I found a settlement worth ₹195.40 with no matching bank credit. Another deposit was one rupee short because the provider charged too much. I also found a late deposit that had already arrived, so it didn’t belong in the outstanding balance.
 
-“I wrote down the expected answers separately and compared them with Python and PostgreSQL results. I also tested whether the database would reject invalid records. The working version runs locally on small snapshots. The next step is to handle new files as they arrive and prove that processing the same file twice won’t change the totals.”
+“I wrote down the expected answers separately and compared them with Python and PostgreSQL results. I also tested whether the database would reject invalid records. The working version runs locally on small snapshots. I can now replay a file or retry an interrupted load and show that the totals stay correct.”
 
 ## 5 minutes · technical explanation
 Use the two-minute explanation above, then spend about a minute on each demonstration.
@@ -31,7 +31,7 @@ Use the two-minute explanation above, then spend about a minute on each demonstr
 ### Minutes 4–5 · show the evidence
 *Run the Python suite, show the S3 and S5 [expected rows](../../tests/fixtures/expected.json), then run the PostgreSQL check if available.*
 
-“The amount for S3 is unknown because there’s no bank row. For S5 I have both amounts and can measure the difference. I check those outcomes against a hand-written example. I also try invalid writes. If PostgreSQL accepts a second allocation of the same payment, my test fails. This gives me evidence about the rules on these examples. It doesn’t tell me how the system would perform at scale.”
+“The amount for S3 is unknown because there’s no bank row. For S5 I have both amounts and can measure the difference. I check those outcomes against a hand-written example. I also try invalid writes. If PostgreSQL accepts a second allocation of the same payment, my test fails. In a separate ingestion demo, I interrupt a two-row load. Both rows roll back, and the retry adds them once. It doesn’t tell me how the system would perform at scale.”
 
 ## 10 minutes · architecture walkthrough
 Deliver the five-minute version, then use these five one-minute stops. Pause at each stop to show the evidence.
@@ -39,7 +39,7 @@ Deliver the five-minute version, then use these five one-minute stops. Pause at 
 ### Minutes 5–6 · trace the two paths
 *Follow the [implemented diagram](architecture-explained.md) from left to right.*
 
-“The generator gives me table rows and gateway messages. Python sees both. PostgreSQL gets the table rows through COPY. The bank CSV and gateway JSON are available as exports. I haven’t built an ingestion service for those files yet. That distinction matters because a successful database load tells me nothing about whether a file arrived twice.”
+“The generator gives me table rows and gateway messages. Python sees both. PostgreSQL gets the table rows through COPY. The bank CSV and gateway JSON are available as exports. A separate loader records the original JSON and bank CSV deliveries and checks their contents for repeats. That distinction matters because a successful database load tells me nothing about whether a file arrived twice.”
 
 ### Minutes 6–7 · explain historical rates
 *Show merchant_fee_rules in the [migration](../../sql/migrations/001_source.sql) and test_historical_rate in the [tests](../../tests/test_source.py).*
@@ -61,4 +61,4 @@ Deliver the five-minute version, then use these five one-minute stops. Pause at 
 
 “I run the SQL checks in a temporary container with no exposed ports. The default case checks each batch. The larger sample checks counts and total credits. I’d want more independent checks before drawing conclusions about other cases.
 
-“My next milestone is incremental ingestion. I want to record what arrived, stop midway through processing and show that a retry leaves the same totals. The lakehouse and public dashboard are later goals. What I can demonstrate today is the path from synthetic payments to an explained bank balance.”
+“In the seven-run demo I can trace every attempt. Recovery moves the cursor from three to four. The historical load adds a sixth capture without moving it again. The lakehouse and public dashboard are later goals. What I can demonstrate today is the path from synthetic payments to an explained bank balance.”

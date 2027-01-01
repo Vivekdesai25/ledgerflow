@@ -1,5 +1,5 @@
 # Learn LedgerFlow
-M01 defines the problem and design. M02 implements synthetic sources, snapshot checks and PostgreSQL analysis. [Progress](../../PROGRESS.md) separates verified work from later milestones.
+M01 defines the problem and design. M02 implements synthetic sources, snapshot checks and PostgreSQL analysis. [M03](../ingestion.md) covers incremental intake and recovery. [Progress](../../PROGRESS.md) separates verified work from later milestones.
 
 See the [M01–M02 retrospective](../m01-m02.md) for source history, acceptance cases and verified results.
 

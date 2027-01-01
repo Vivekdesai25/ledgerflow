@@ -2,13 +2,15 @@
 **Financial Reconciliation & Data Reliability Lakehouse**
 Every transaction accounted for.
 
-**Under active development · M01 and M02 verified locally**
+**Under active development · M03 implemented on the review branch**
 
 LedgerFlow follows synthetic INR payments from checkout to bank credit. In the default example, a merchant captures ₹4,500 and receives ₹4,075.10. Fees and a partial refund explain ₹228.50 of the gap. One missing bank credit and a ₹1 fee overcharge explain the remaining ₹196.40.
 
 **Implemented** · Python 3.12 generates deterministic payment, refund and settlement records. PostgreSQL models 11 source tables. SQL groups payments before matching deposits, and Python checks duplicates, historical rates and late credits. Docker runs isolated PostgreSQL tests.
 
-**Planned** · Incremental ingestion, PySpark and Delta Lake processing, Airflow orchestration, dbt and DuckDB reporting, and an interactive public demo. The end-to-end lakehouse is still in development.
+[Incremental ingestion and recovery](docs/ingestion.md) handles gateway JSON, bank CSV and PostgreSQL payment changes. Replay the seven-run demonstration with `./scripts/check_postgres.sh` using the cached image.
+
+**Planned** · PySpark and Delta Lake processing, Airflow orchestration, dbt and DuckDB reporting, and an interactive public demo. The end-to-end lakehouse is still in development.
 
 [M01–M02 retrospective](docs/m01-m02.md) · [Learning guide](docs/learning/README.md) · [Code walkthrough](docs/learning/code-walkthrough.md) · [SQL explained](docs/learning/important-sql-queries.md) · [Presentation notes](docs/learning/project-presentation.md)
 
@@ -40,6 +42,6 @@ psql -X -v ON_ERROR_STOP=1 -d ledgerflow_dev -f sql/analysis/batch_cash.sql
 Expect seven batches. S3 has no credit, S5 has 100 paise excess fee, S7 is late and S8 has two captures. Check [progress](PROGRESS.md) for execution status.
 
 ## Repeatable local checks
-With Docker Desktop running and postgres:16-alpine cached, run `./scripts/check_postgres.sh`. It uses two empty databases in one disposable, network-isolated container with no host mounts or published ports. It checks known cash results, constraint failures and sample totals, then stops and removes the container. The image stays cached.
+With Docker Desktop running and postgres:16-alpine cached, run `./scripts/check_postgres.sh`. It uses three empty databases in one disposable, network-isolated container with no host mounts or published ports. It checks known cash results, constraint failures and sample totals, then stops and removes the container. The image stays cached.
 
 For configurable data, append `--config config/sample.toml --seed 42` to any generator command above in place of `--day`. Keep the seed and configuration identical across exports. See [sample limits and assumptions](docs/source.md#configurable-mode).

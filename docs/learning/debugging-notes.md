@@ -17,3 +17,6 @@ I appended a copy of E1 in memory with occurred_at changed to 08:00 UTC. The che
 
 ## Local environment
 The first Docker image listing hit a socket permission denial in a restricted shell. The authorized Docker check found no cached PostgreSQL image. After the approved pull, the [integration script](../../scripts/check_postgres.sh) passed on PostgreSQL 16.16. Check execution context and image availability separately. No socket permission change was needed.
+
+## M03 · The lab exited without printing a run
+During a scripted lab check the database setup passed, but the nested shell received no commands. Docker exec with interactive input had consumed the here-document during a psql -c call. I changed [the script](../../scripts/check_postgres.sh) to attach standard input only when SQL actually comes from a stream. Repeating the same check printed all six attempts and audit history. A successful setup exit alone had been insufficient evidence.
