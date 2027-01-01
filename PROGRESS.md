@@ -4,7 +4,7 @@ Budget in hours. Each milestone includes tests and learning notes. P0 covers the
 | Milestone | Hours | Priority | State | Acceptance |
 |---|---:|---|---|---|
 | M01 Foundation | 3 | P0 | Verified locally | Independent main, rules, architecture, backlog and contribution checks |
-| M02 Sources | 5 | P0 | Planned | Recreate PostgreSQL, load and verify seeded cases, configure scale and rates |
+| M02 Sources | 5 | P0 | In progress | Recreate PostgreSQL, load and verify seeded cases, configure scale and rates |
 | M03 Ingestion | 6 | P0 | Planned | Replay a batch without duplicates, audit files and advance watermarks safely |
 | M04 Spark and Delta | 7 | P0 | Planned | Validate Bronze to Silver, quarantine invalid rows, prove merge and history |
 | M05 Reconciliation | 8 | P0 | Planned | Match groups, historical rates, late corrections and ambiguous records against truth |
@@ -17,4 +17,7 @@ Budget in hours. Each milestone includes tests and learning notes. P0 covers the
 | M12 Handover | 5 | P0 | Planned | Reproduce from clean setup, review limitations, learning guide and release |
 
 ## Handover · 2027-01-01
-- M01 local scope verified in Ubuntu WSL2. Independent main, no remote. Git author name and email unset. Baseline commit and creation of feature/postgres-schema wait for confirmed local identity. Commit foundation first, then source work on the feature branch. No external actions.
+- Foundation committed on main with repository-local identity. Source work on feature/postgres-schema. No remote.
+- M02 partial. Python 3.12.3 passed 14 unittest cases. Repeated seed, gateway, bank and settlement CLI outputs matched byte for byte. Parsed TOML and checked local Markdown links. Nine orders, eight captures, seven batches, six credits. See [cash bridge](docs/learning/first-batch.md).
+- Only static column checks for SQL. No local PostgreSQL binary or cached postgres image found. Approved postgres:16-alpine for isolated testing. Next run migration, COPY and batch query on an isolated empty DB, compare to hand expectations and test constraint failures. GitHub Actions has not run.
+- Then add scale, date range, merchant/customer counts and configurable success, refund and anomaly rates. Current seed varies customers only. Complete cross-row and timing checks before M03. Keep audit schema and ingestion in M03.
