@@ -27,3 +27,24 @@ target/
 .vscode/
 .idea/
 *.swp
+
+# Local credentials and generated source exports
+.aws/
+.ssh/
+.netrc
+id_rsa
+id_ed25519
+*.pfx
+*.pgpass
+.pgpass
+credentials.json
+secrets.*
+*.dump
+*.csv
+*.jsonl
+*.ndjson
+*.sql.gz
+bank.json
+gateway.json
+settlements.json
+seed.sql

@@ -1,5 +1,7 @@
 name: Source checks
 on:
+  push:
+    branches: [main]
   pull_request:
     paths:
       - 'config/**'

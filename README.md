@@ -2,7 +2,13 @@
 **Financial Reconciliation & Data Reliability Lakehouse**
 Every transaction accounted for.
 
-Follow synthetic payments from order to bank credit. The first slice models INR captures, gateway fees, refunds and grouped settlements. The lakehouse and public application are planned.
+**Under active development · M01 and M02 verified locally**
+
+LedgerFlow follows synthetic INR payments from checkout to bank credit. In the default example, a merchant captures ₹4,500 and receives ₹4,075.10. Fees and a partial refund explain ₹228.50 of the gap. One missing bank credit and a ₹1 fee overcharge explain the remaining ₹196.40.
+
+**Implemented** · Python 3.12 generates deterministic payment, refund and settlement records. PostgreSQL models 11 source tables. SQL groups payments before matching deposits, and Python checks duplicates, historical rates and late credits. Docker runs isolated PostgreSQL tests.
+
+**Planned** · Incremental ingestion, PySpark and Delta Lake processing, Airflow orchestration, dbt and DuckDB reporting, and an interactive public demo. The end-to-end lakehouse is still in development.
 
 [M01–M02 retrospective](docs/m01-m02.md) · [Learning guide](docs/learning/README.md) · [Code walkthrough](docs/learning/code-walkthrough.md) · [SQL explained](docs/learning/important-sql-queries.md) · [Presentation notes](docs/learning/project-presentation.md)
 

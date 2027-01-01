@@ -11,7 +11,7 @@ python3 -B -m generators.fixture settlements
 python3 -B -m generators.fixture seed
 ```
 
-The first two commands reproduce the [CI steps](../../.github/workflows/checks.yml). compileall forces a quiet syntax check including scripts outside test discovery and writes ignored bytecode caches. unittest discovers tests under tests, -v prints each result and -B suppresses new bytecode during testing. The -k filter runs matching names only. The workflow accepts manual runs and relevant pull requests, uses read-only repository access and installs no project packages.
+The first two commands reproduce the [CI steps](../../.github/workflows/checks.yml). compileall forces a quiet syntax check including scripts outside test discovery and writes ignored bytecode caches. unittest discovers tests under tests, -v prints each result and -B suppresses new bytecode during testing. The -k filter runs matching names only. The workflow runs on pushes to main, manual requests and relevant pull requests, uses read-only repository access and installs no project packages.
 
 M02 now has 21 tests, including one matching deadline. Expect six bank CSV rows plus a header, nine JSON deliveries, seven settlement headers with eight items, and a PostgreSQL COPY script. Printing the script leaves databases untouched.
 
