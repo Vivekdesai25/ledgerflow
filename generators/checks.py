@@ -1,8 +1,8 @@
 """Checks for the small, complete M02 snapshot, before general ingestion."""
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from generators.fixture import fee
+from generators.money import fee
 
 
 def index(rows, key):
@@ -15,6 +15,12 @@ def index(rows, key):
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def instant(text):
+    value = datetime.fromisoformat(text)
+    require(value.tzinfo is not None, "timezone required")
+    return value
 
 
 def inspect_snapshot(tables, events, as_of):
@@ -33,7 +39,7 @@ def inspect_snapshot(tables, events, as_of):
     credits = by("bank_transactions", "settlement_id")
     by("bank_transactions", "bank_id")
     by("refunds", "refund_id")
-    require(items.keys() == payments.keys(), "capture allocation mismatch")
+    require(items.keys() <= payments.keys(), "capture allocation mismatch")
     require(credits.keys() <= batches.keys(), "unknown bank reference")
     require({i["settlement_id"] for i in items.values()} == batches.keys(), "bad batch")
     for order in orders.values():
@@ -42,8 +48,39 @@ def inspect_snapshot(tables, events, as_of):
     check_attempts(attempts, orders, gateways, payments)
     returned = refund_totals(tables["refunds"], payments)
     totals, mismatches = expected_cash(payments, attempts, orders, rules, items, batches, returned)
-    return dict(cash=compare_credits(totals, batches, credits, as_of),
+    check_timing(tables, orders, attempts, payments, items, batches, credits)
+    result = dict(cash=compare_credits(totals, batches, credits, as_of),
                 duplicate_events=duplicate_events(events, payments), wrong_fees=sorted(mismatches))
+    if payments.keys() - items.keys():
+        result["unallocated"] = sorted(payments.keys() - items.keys())
+    return result
+
+
+def check_timing(tables, orders, attempts, payments, items, batches, credits):
+    latest = {}
+    for attempt in attempts.values():
+        order = orders[attempt["order_id"]]
+        require(instant(order["ordered_at"]) <= instant(attempt["attempted_at"]), "early attempt")
+    for pid, p in payments.items():
+        capture = instant(p["captured_at"])
+        attempt = attempts[p["attempt_id"]]
+        require(instant(attempt["attempted_at"]) <= capture, "early capture")
+        if pid in items:
+            sid = items[pid]["settlement_id"]
+            require(capture <= instant(batches[sid]["reported_at"]), "early report")
+            latest[sid] = max(latest.get(sid, capture), capture)
+    for row in tables["refunds"]:
+        pid = row["payment_id"]
+        requested = instant(row["requested_at"])
+        require(instant(payments[pid]["captured_at"]) <= requested, "early refund")
+        if pid in items:
+            sid = items[pid]["settlement_id"]
+            require(requested <= instant(batches[sid]["reported_at"]), "post-report refund")
+    for sid, batch in batches.items():
+        require(instant(batch["due_at"]) == latest[sid] + timedelta(days=1), "wrong deadline")
+        if sid in credits:
+            require(instant(batch["reported_at"]) <= instant(credits[sid]["credited_at"]),
+                    "early deposit")
 
 
 def check_attempts(attempts, orders, gateways, payments):
@@ -81,6 +118,8 @@ def expected_cash(payments, attempts, orders, rules, items, batches, returned):
         a = attempts[p["attempt_id"]]
         order = orders[a["order_id"]]
         require(order["amount"] == p["amount"], "capture amount mismatch")
+        if pid not in items:
+            continue
         item = items[pid]
         sid = item["settlement_id"]
         batch = batches[sid]
@@ -122,7 +161,9 @@ def compare_credits(totals, batches, credits, as_of):
         due = datetime.fromisoformat(batches[sid]["due_at"])
         credit = credits.get(sid)
         posted = datetime.fromisoformat(credit["credited_at"]) if credit else None
-        if posted is None or posted > as_of:
+        if expected <= 0 and not credit:
+            cash[sid] = [expected, None, None, "no_credit_due"]
+        elif posted is None or posted > as_of:
             cash[sid] = [expected, None, None, "missing" if as_of > due else "pending"]
         else:
             actual = credit["amount"]

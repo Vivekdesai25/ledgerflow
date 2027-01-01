@@ -4,15 +4,11 @@ import csv
 import json
 import random
 import sys
+import tomllib
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
-
-def fee(amount, rate_bps):
-    if type(amount) is not int or amount <= 0:
-        raise ValueError("capture must be positive integer paise")
-    if type(rate_bps) is not int or not 0 <= rate_bps <= 10000:
-        raise ValueError("invalid basis points")
-    return (amount * rate_bps + 5000) // 10000
+from generators.money import fee
 
 
 def generate(seed=42, day="2027-01-01"):
@@ -79,6 +75,8 @@ def emit_seed(tables, stream):
     print("BEGIN;", file=stream)
     writer = csv.writer(stream, lineterminator="\n")
     for name, rows in tables.items():
+        if not rows:
+            continue
         columns = ", ".join(rows[0])
         print(f"COPY source.{name} ({columns}) FROM STDIN WITH CSV;", file=stream)
         writer.writerows(row.values() for row in rows)
@@ -90,14 +88,25 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("format", choices=["seed", "gateway", "bank", "settlements"])
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--day", default="2027-01-01")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--day")
+    mode.add_argument("--config", type=Path)
     args = parser.parse_args()
-    tables, events = generate(args.seed, args.day)
+    try:
+        if args.config:
+            from generators.sample import Settings, sample
+
+            settings = Settings(**tomllib.loads(args.config.read_text()))
+            tables, events = sample(settings, args.seed)
+        else:
+            tables, events = generate(args.seed, args.day or "2027-01-01")
+    except (OSError, TypeError, ValueError, OverflowError) as exc:
+        parser.error(str(exc))
     if args.format == "seed":
         emit_seed(tables, sys.stdout)
     elif args.format == "bank":
         rows = tables["bank_transactions"]
-        writer = csv.DictWriter(sys.stdout, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(sys.stdout, fieldnames=["bank_id", "settlement_id", "amount", "credited_at"])
         writer.writeheader()
         writer.writerows(rows)
     elif args.format == "gateway":

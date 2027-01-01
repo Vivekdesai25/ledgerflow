@@ -1,0 +1,14 @@
+# Dates are inclusive Indian business dates. Rates are integer percentages.
+start = 2027-01-01
+end = 2027-01-07
+customers = 10
+merchants = 3
+orders = 40
+success = 90
+refund = 20
+partial = 75
+duplicate = 10
+delay = 15
+missing_settlement = 5
+missing_credit = 10
+wrong_fee = 10

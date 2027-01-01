@@ -28,3 +28,13 @@ python3 -B -m generators.fixture seed | sql
 sql < sql/analysis/batch_cash.sql | python3 -B tests/verify_cash.py
 sql < tests/constraints.sql
 echo 'Constraint rejection checks passed'
+sql -c 'CREATE DATABASE sample'
+db=sample
+sql < sql/migrations/001_source.sql
+python3 -B -m generators.fixture seed --config config/sample.toml | sql
+summary=$(sql -c 'SELECT (SELECT count(*) FROM source.orders),
+    (SELECT count(*) FROM source.payments), (SELECT count(*) FROM source.settlements),
+    count(*), sum(amount) FROM source.bank_transactions')
+echo "Sample orders|captures|batches|credits|paise: $summary"
+test "$summary" = '40|33|31|26|5972950'
+test "$(sql < sql/analysis/batch_cash.sql | wc -l)" -eq 31
