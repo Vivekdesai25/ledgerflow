@@ -9,6 +9,7 @@ from generators.fixture import generate
 from ingestion.database import session
 from ingestion.runner import run
 from processing.export import export
+from reconciliation.inputs import snapshot
 from processing.state import pending, writer
 
 
@@ -24,6 +25,7 @@ def prepare(root, folder):
     with session() as db:
         run(db, "bank", "demo", "full", bank)
         run(db, "payments", "source.payments", "full")
+        snapshot(db, root, "initial")
     assert export(root, "lab") == 7
     assert export(root, "lab") == 0
     first, keys = pending(root)  # Freeze the initial inputs before late changes arrive.
@@ -41,6 +43,7 @@ def prepare(root, folder):
             INSERT INTO source.payments VALUES ('P10','A10','R1',1500,'2026-12-01 05:02Z');
             COMMIT""")
         run(db, "payments", "source.payments", "incremental")
+        snapshot(db, root, "corrected")
         old = folder / "historic.json"
         old.write_text(json.dumps(generate(day="2026-12-01")[1][:1]))
         run(db, "gateway", "history", "backfill", old)
