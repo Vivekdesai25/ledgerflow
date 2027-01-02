@@ -57,3 +57,16 @@ FROM delta.`ROOT/silver/payments_current` VERSION AS OF 1;
 ```
 
 The [MERGE](../../processing/runner.py) joins source, scope and business ID. A matched payment changes only when its source version increases. Delta version numbers identify table transactions. Payment change IDs identify upstream events. They are different sequences.
+
+## M05 · Inspect one run
+Run this against the retained SQLite file using the [commands guide](commands-cheatsheet.md). The current pointer prevents historical restatements from multiplying cash.
+
+```sql
+SELECT settlement_id, status, expected, actual, difference, explained, unexplained
+FROM settlement_reconciliation JOIN current_runs USING (run_id)
+WHERE scope='operational' ORDER BY settlement_id;
+```
+
+Expect S1 to show 97,798 due and 97,700 received. S3 has null actual and difference. To trace P10, join reconciliation_exceptions to current_runs by run_id and filter payment_id='P10'.
+
+[Payment SQL](../../sql/reconciliation/01_payments.sql) uses `f.effective_from <= e.captured_at` with merchant and gateway equality. A descending window finds the newest start. A second window counts simultaneous candidates before selecting a row. [Bank matching](../../sql/reconciliation/02_matching.sql) aggregates each side first. Joining P8’s two refund rows directly to S8 would repeat its gross and the shared credit.

@@ -65,3 +65,18 @@ From the project root with Docker running and the PostgreSQL image cached, run t
 ```
 
 The script prints the retained root, releases the PostgreSQL container before Spark starts and stops the Spark session at exit. Look for the initial gateway result (6, 340000), the 20 schema cases and the payment transition from 8 rows to 9. A fresh demo uses a new root. To check for pending work in the same root, use the process command in the [guide](../lakehouse.md).
+
+## M05 · Local checks
+`python3 -B -m unittest discover -s tests -p test_reconciliation.py` checks money and rollback without Spark. Run `./scripts/check_reconciliation.sh` once for both lakehouse and reconciliation. Set ROOT to the printed retained directory. Inspect the corrected snapshot read-only.
+
+```bash
+python3 - "$ROOT" <<'PY'
+import sqlite3, sys
+db = sqlite3.connect(f"file:{sys.argv[1]}/reconciliation.sqlite?mode=ro", uri=True)
+for row in db.execute("""SELECT settlement_id, status, expected, actual, difference, explained, unexplained
+FROM settlement_reconciliation JOIN current_runs USING (run_id)
+WHERE scope='operational' ORDER BY settlement_id"""):
+    print(row)
+db.close()
+PY
+```

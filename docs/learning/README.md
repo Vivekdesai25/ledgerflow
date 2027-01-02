@@ -21,3 +21,5 @@ See the [M01–M02 retrospective](../m01-m02.md) for source history, acceptance 
 | 11 | [Presentation](project-presentation.md) | How do I explain the project to different audiences? |
 
 Start with the fixed nine orders. Use the configurable sample only where specified. All examples are synthetic. Run commands from the LedgerFlow root.
+
+For M05, start with the [worked cash bridge and input contract](../reconciliation.md), then follow steps 4–10 to inspect S5, S7 and P10. Finish by explaining why a missing deposit has no confirmed loss.

@@ -38,3 +38,7 @@ The gateway table reached v2 before the historical insert. Reading the operation
 I reproduced the review finding on a copy of gateway run 3 from the original M04 demo. Changing 30,000 to 30,001 paise in the parsed JSON left the raw batch and lineage intact. The old verified_paths accepted it. Both amounts are positive integers, so an amount-range check would also pass.
 
 The [exporter](../../processing/export.py) now saves a separate digest of the exact bytes it publishes. [Verification](../../processing/state.py) checks those bytes before parsing and retains the original evidence check. The regression suite edits temporary copies before Bronze and after a simulated interruption. See [recovery guidance](../lakehouse.md#parsed-input-integrity-and-legacy-roots).
+
+## M05 · Two failures observed in the lab
+1. The support export raised JSONDecodeError on line two. PostgreSQL json_agg separated objects with newlines. The existing psql reader decodes one line at a time. Using jsonb_agg and jsonb_build_object returned one compact value. Both waves then exported.
+2. The first Spark assertion assumed P10 had 1,465 paise net. Its December 1 capture predates R1’s December 31 start. The SQL correctly left the total unknown. The revised [integration test](../../tests/reconciliation_integration.py) checks both missing membership and missing rate. It also verifies the signed two-paise change in P1’s expected fee.

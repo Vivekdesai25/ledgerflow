@@ -22,3 +22,8 @@ After Bronze publication, an unfinished manifest makes the group eligible again.
 
 ## M04-F01 · Parsed input missing its digest or failing verification
 Stop the group. Inspect the input ID and determine whether the file came from a legacy root, an interrupted publication or a later change. A digest without JSON is harmless and the same export can retry. JSON without a digest is untrusted. Restore a trusted pair or [rebuild separately](../lakehouse.md#parsed-input-integrity-and-legacy-roots). Leave the source watermark and existing Silver data alone.
+
+## M05 · Recovery decisions
+- Missing fee history leaves net unknown. Obtain reviewed historical evidence, then rerun with a corrected snapshot. Never fill it using the current rate.
+- Two bank IDs for one batch leave both amounts unallocated. Investigate bank evidence before correcting references. An equal amount is insufficient.
+- A write failure rolls back all result tables and the current pointer. [The rollback test](../../tests/test_reconciliation.py) interrupts the last insert, checks prior rows and retries successfully.

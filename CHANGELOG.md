@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- M05 · Reconcile scoped Silver facts against PostgreSQL support snapshots. Publish historical SQL results, payment and batch exceptions, signed fee attribution and control totals.
 - M04-F01 · Verify an independent SHA-256 of each parsed run before Bronze and on recovery. Preserve pre-fix roots for separate rebuilds.
 - Verify incremental Silver MERGE, precision, schema enforcement, recovery and Delta time travel using the pinned local Spark runtime.
 - Verify pending evidence checksums and row lineage before processing or resuming a lakehouse group.

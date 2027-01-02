@@ -77,3 +77,17 @@ No. Older snapshots still depend on retained files and transaction history. Inde
 
 **Why verify both the original evidence and the parsed input before applying financial rules?**
 The first checksum detects changes to the delivery. The second checks the bytes Spark will read, including fields added by the exporter. A valid positive amount can still differ by one paise from the exported value. Conversely, unchanged bytes can contain an invalid status or refund. Business validation still has to check those rules.
+
+## M05 · Defending the reconciliation
+1. **Why exclude authorizations?** They can expire before collection. Only captured attempts enter gross.
+2. **Why round per payment?** That is the fee contract. Rounding a grouped total can change a paise.
+3. **Why split division and remainder?** The SQL keeps the multiplication within integer limits before adding the half-up offset.
+4. **Which rule wins at an exact boundary?** The latest inclusive start for that merchant and gateway. A tie requires review.
+5. **Why check a stored rule ID?** A valid foreign key can point to the wrong historical rate.
+6. **How do you prevent refund fan-out?** Sum successful refunds per payment before joining the batch. Join cash once per reference.
+7. **Why leave a missing difference null?** Outstanding cash may still arrive. There is no observed credit to compare yet.
+8. **Can a late deposit match?** Yes. S7 matched financially and retained its late flag.
+9. **How would you explain ₹977 due and ₹970 received with ₹7 extra fee?** ₹7 short minus ₹7 fee effect leaves zero unexplained.
+10. **Why preserve ambiguous deposits?** Amount coincidence cannot prove identity. Include cash in the bank control and withhold allocation.
+11. **What protects replay?** A deterministic run key, one transaction and a current pointer per scope. Historical totals must never be summed as current cash.
+12. **How do you prove completeness?** Compare selected Silver facts to source projections and independently verify [financial controls](../reconciliation.md). Unknown fees block a complete expected total.

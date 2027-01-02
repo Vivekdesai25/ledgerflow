@@ -1,8 +1,8 @@
 # Presenting LedgerFlow
-These are rehearsal targets for M01–M04. Describe unverified components as work in progress. The longer versions include live demonstrations. Use the [commands](commands-cheatsheet.md) and open the [ER diagram](../source.md) before starting.
+These are rehearsal targets for M01–M05. Describe unverified components as work in progress. The longer versions include live demonstrations. Use the [commands](commands-cheatsheet.md) and open the [ER diagram](../source.md) before starting.
 
 ## 30 seconds · elevator pitch
-“I built a way to explain why a merchant’s bank deposit can be smaller than the payments customers made. In my synthetic example, the merchant collected ₹4,500. After fees and a refund, ₹196.40 still needed explaining. I traced that to a missing deposit and a one-rupee overcharge. I tested retries in PostgreSQL and used Spark and Delta Lake to apply corrections without counting a payment twice.”
+“I built a way to explain why a merchant’s bank deposit can be smaller than the payments customers made. In my synthetic example, the merchant collected ₹4,500. After fees and a refund, ₹196.40 still needed explaining. I traced that to a missing deposit and a one-rupee overcharge. I can replay corrections and show the merchant how the balance changed.”
 
 ## 2 minutes · recruiter explanation
 “Imagine you run an online store. Customers paid ₹4,500, but your bank shows ₹4,075.10. Where did the rest go? That question is the starting point for LedgerFlow.
@@ -13,10 +13,12 @@ These are rehearsal targets for M01–M04. Describe unverified components as wor
 
 “In this example, the expected fees were ₹103.50 and a customer got ₹125 back. That left ₹196.40 to investigate. I found a settlement worth ₹195.40 with no matching bank credit. Another deposit was one rupee short because the provider charged too much. I also found a late deposit that had already arrived, so it didn’t belong in the outstanding balance.
 
-“I wrote down the expected answers separately and compared them with Python and PostgreSQL results. I also tested whether the database would reject invalid records. The working version runs locally on small snapshots. I can replay an interrupted load. I also read an earlier payment snapshot with Delta time travel and verified that the correction changed the current balance only once.”
+“I wrote down the expected answers separately and compared them with Python and PostgreSQL results. I also tested whether the database would reject invalid records. The working version runs locally on small snapshots. I can replay an interrupted load. I also read an earlier payment snapshot with Delta time travel and verified that the correction changed the current balance only once. I can still pull up the earlier explanation.”
 
 ## 5 minutes · technical explanation
 Use the two-minute explanation above, then spend about a minute on each demonstration.
+
+*During the technical demo, open the [current results](important-sql-queries.md#m05--inspect-one-run).* “S1 went from a match to a 98-paise shortfall. The capture rose by one rupee and the fee rose by two paise. That’s why I keep the original and corrected calculations side by side.”
 
 ### Minutes 2–3 · transaction lifecycle
 *Show the attempt and capture rows in the [seed output](../../generators/fixture.py). Point to A0, A1 and P1.*
@@ -62,3 +64,5 @@ Deliver the five-minute version, then use these five one-minute stops. Pause at 
 “I run the SQL checks in a temporary container with no exposed ports. The default case checks each batch. The larger sample checks counts and total credits. I’d want more independent checks before drawing conclusions about other cases.
 
 “In the seven-run demo I can trace every attempt. Recovery moves the cursor from three to four. The historical load adds a sixth capture without moving it again. The processing layer kept 26 Bronze rows. I traced two rejects, one duplicate and a superseded payment to explain why only 22 current facts remained. Silver uses a version guard so a late revision cannot replace a newer payment. Each Delta table commits independently, which is why the group needs its own completion marker. What I can demonstrate today is the path from synthetic payments to an explained bank balance.”
+
+*Close the architecture walkthrough with P10.* “I used Spark to read the exact payment version and checked it against the operational snapshot. The backfill exposed a gap in the fee history. I can show you the known subtotal, but I can’t honestly give you a complete expected balance. The result tables and the pointer to the current run commit together in SQLite. That guarantee starts after the Silver reads.”

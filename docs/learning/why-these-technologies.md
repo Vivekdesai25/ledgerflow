@@ -12,3 +12,6 @@ Start with the guarantee each tool provides. For example, a duplicate settlement
 
 ## M04 · Processing trade-offs
 [Decision notes](../lakehouse.md) compare Spark expressions with plain SQL, Parquet with logged Delta tables and single-writer recovery with a multi-table transaction. The selected architecture prioritizes revision safety and traceability. The tiny sample cannot establish a performance advantage.
+
+## M05 · Why two SQL environments?
+Spark reads versioned Delta facts with native projections. Python’s bundled SQLite handles the bounded [financial stages](../reconciliation.md) and one transaction for all result tables. It avoids a second running service and permits lightweight failure tests. Collecting rows on the driver limits scale. Larger data would favor distributed joins with explicit publication coordination across output tables.
