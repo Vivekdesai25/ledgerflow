@@ -6,7 +6,7 @@ from pathlib import Path
 
 from processing.export import encoded, export, write_once
 from processing.spark_session import settings, start
-from processing.state import pending, publish, writer
+from processing.state import pending, publish, verified_paths, writer
 
 
 def merge(spark, changes, target):
@@ -33,8 +33,8 @@ def process(spark, root, inject=lambda point: None, *, once=False):
             group, keys = work
             bronze = root / "bronze" / group.name
             plan = root / "quality" / group.name
+            paths = verified_paths(root, keys)
             if not bronze.exists():
-                paths = [str(root / "inputs" / f"{key}.json") for key in keys]
                 df = spark.read.schema(BRONZE).option("mode", "FAILFAST").json(paths)
                 publish(df, bronze, compression)
             inject("bronze")

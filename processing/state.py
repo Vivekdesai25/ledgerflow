@@ -34,6 +34,27 @@ def pending(root):
     return group, keys
 
 
+def verified_paths(root, keys):
+    """Check each pending run against its retained evidence, including on retry."""
+    paths = []
+    for key in keys:
+        path = root / "inputs" / f"{key}.json"
+        rows = json.loads(path.read_bytes())
+        if not rows or len(rows) != rows[0]["records_read"]:
+            raise ValueError(f"incomplete run: {key}")
+        checksum = rows[0]["checksum"]
+        evidence = f"evidence/{checksum}.bin"
+        for number, row in enumerate(rows, 1):
+            if (row["input_id"] != key or row["row_no"] != number
+                    or row["checksum"] != checksum or row["evidence"] != evidence
+                    or row["record_id"] != digest(encoded([key, number]))):
+                raise ValueError(f"invalid lineage: {key}")
+        if digest((root / evidence).read_bytes()) != checksum:
+            raise ValueError(f"damaged evidence: {key}")
+        paths.append(str(path))
+    return paths
+
+
 def publish(df, path, compression):
     """Atomic local directory rename after Spark completes the write."""
     path.parent.mkdir(parents=True, exist_ok=True)

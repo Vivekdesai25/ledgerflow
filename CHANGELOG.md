@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Verify pending evidence checksums and row lineage before processing or resuming a lakehouse group.
 - Add a scoped M03 evidence export, immutable local input manifest and M04 Spark/Delta processing harness.
 - Poll for PostgreSQL container removal and preserve earlier test failures during cleanup.
 - Add M03 scoped file and payment change ingestion, raw evidence, row quarantine, audit history, incremental cursors and recovery.

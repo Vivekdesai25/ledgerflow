@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from processing.export import digest, encoded, land, write_once
-from processing.state import pending, writer
+from processing.state import pending, verified_paths, writer
 
 
 class ManifestTests(unittest.TestCase):
@@ -37,6 +37,18 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(pending(self.root), (group, [first]))
         write_once(group / 'complete.json', encoded({}))
         self.assertEqual(pending(self.root)[1], [late])
+
+    def test_pending_evidence_damage_stops_retry(self):
+        key = land(self.root, "lab", self.run)
+        work = pending(self.root)
+        self.assertEqual(len(verified_paths(self.root, [key])), 1)
+        evidence = self.root / "evidence" / f"{digest(self.raw)}.bin"
+        evidence.write_bytes(b"truncated")
+        with self.assertRaisesRegex(ValueError, "damaged evidence"):
+            verified_paths(self.root, [key])
+        self.assertEqual(pending(self.root), work)
+        evidence.write_bytes(self.raw)
+        self.assertEqual(len(verified_paths(self.root, [key])), 1)
 
     def test_second_writer_blocked(self):
         with writer(self.root), self.assertRaises(BlockingIOError), writer(self.root):
