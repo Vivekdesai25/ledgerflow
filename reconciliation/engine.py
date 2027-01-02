@@ -122,7 +122,7 @@ def check(inputs, db, cutoff):
     credits = [r for r in inputs["bank_transactions"] if r["credited_at"] <= cutoff]
     require(totals["received"] == sum(c["amount"] for c in credits), "bank")
     require(len(batches) == sum(b["reported_at"] <= cutoff for b in inputs["settlements"]), "batches")
-    outstanding = explained = confirmed = allocated = 0
+    outstanding = explained = confirmed = allocated = zero_net = 0
     for b in batches:
         members = [p for p in payments if p["settlement_id"] == b["settlement_id"]]
         cash = [r["amount"] for r in credits if r["settlement_id"] == b["settlement_id"]]
@@ -131,6 +131,11 @@ def check(inputs, db, cutoff):
             allocated += cash[0]
         if b["expected"] is not None:
             require(b["expected"] == sum(p["expected"] for p in members), "group net")
+        valid_zero = (not cash and bool(members) and not b["bad_link"]
+                      and all(p["status"] == "ASSIGNED" for p in members)
+                      and sum(p["expected"] for p in members) == 0)
+        require((b["status"] == "ZERO_NET") == valid_zero, "zero net classification")
+        zero_net += valid_zero
         if not cash and b["expected"] is not None and b["expected"] >= 0:
             outstanding += b["expected"]
             require(b["outstanding"] == b["expected"] and b["difference"] is None, "outstanding")
@@ -140,6 +145,7 @@ def check(inputs, db, cutoff):
             require(b["difference"] == b["expected"]-cash[0], "confirmed cash")
             require(b["explained"] == sum(p["charged_fee"]-p["expected_fee"] for p in members)
                     and b["expected"]-b["actual"] == b["explained"]+b["unexplained"], "attribution")
+    require(totals["zero_net"] == zero_net, "zero net count")
     require(totals["known_outstanding"] == outstanding and totals["allocated"] == allocated, "balances")
     require(totals["confirmed"] == confirmed and totals["explained"] == explained, "attributed cash")
     require(totals["confirmed"] == totals["explained"]+totals["unexplained"], "differences")
@@ -215,6 +221,11 @@ def reconcile(path, scope, as_of, data):
         if inserted.rowcount:
             for name, result in OUTPUTS.items():
                 db.execute(f"CREATE TABLE IF NOT EXISTS {name} AS SELECT ? AS run_id, * FROM {result} WHERE 0", (run,))
+                if result == "totals":
+                    # Pre-review databases retain NULL for the previously unmeasured count.
+                    columns = db.execute(f"PRAGMA table_info({name})").fetchall()
+                    if "zero_net" not in {c["name"] for c in columns}:
+                        db.execute(f"ALTER TABLE {name} ADD COLUMN zero_net INTEGER")
                 db.execute(f"INSERT INTO {name} SELECT ?, * FROM {result}", (run,))
             if can_publish(db, scope, cutoff, inputs, snapshot["lineage"]):
                 db.execute("""INSERT INTO current_runs VALUES (?,?)

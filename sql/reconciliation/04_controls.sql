@@ -24,5 +24,6 @@ WITH collections AS (
     FROM settlement_result
 ), bank AS (SELECT coalesce(sum(amount),0) AS received FROM credits)
 SELECT *, received-allocated AS unallocated_cash,
-       (SELECT count(*) FROM exceptions WHERE reason NOT IN ('PENDING','LATE_CREDIT','DUPLICATE_EVIDENCE')) AS review_flags
+       (SELECT count(*) FROM exceptions WHERE reason NOT IN ('PENDING','LATE_CREDIT','DUPLICATE_EVIDENCE')) AS review_flags,
+       (SELECT count(*) FROM settlement_result WHERE status='ZERO_NET') AS zero_net
 FROM collections CROSS JOIN cash CROSS JOIN bank;

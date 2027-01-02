@@ -294,3 +294,64 @@ class Reconciliation(unittest.TestCase):
         self.data["payments"][0]["version"] = 3
         self.apply()
         self.assertEqual(self.current(), current)
+
+    def zero_fixture(self, keep_credit=False):
+        self.data["refunds"].append(dict(self.data["refunds"][0], refund_id="F1",
+                                         payment_id="P1", amount=97700))
+        if not keep_credit:
+            self.data["bank_transactions"].pop(0)
+
+    def test_zero_net_before_and_after_deadline(self):
+        self.zero_fixture()
+        for cutoff in ("2027-01-01T08:00Z", FINAL):
+            totals = self.apply(cutoff)
+            b = self.row("settlement", "S1")
+            self.assertEqual((b["expected"], b["actual"], b["difference"], b["outstanding"],
+                              b["status"]), (0, None, None, 0, "ZERO_NET"))
+            self.assertEqual(totals["zero_net"], 1)
+            self.assertFalse(self.db.execute("""SELECT 1 FROM reconciliation_exceptions
+                WHERE run_id=? AND settlement_id='S1'""", (self.key,)).fetchone())
+        self.assertEqual((totals["overdue"], totals["pending"], totals["matched"]), (19540, 0, 4))
+        self.assertEqual(self.row("settlement", "S3")["status"], "OVERDUE")
+
+    def test_zero_net_unexpected_cash(self):
+        self.zero_fixture(keep_credit=True)
+        totals = self.apply()
+        b = self.row("settlement", "S1")
+        self.assertEqual((b["status"], b["difference"]), ("AMOUNT_MISMATCH", -97700))
+        self.assertEqual((totals["zero_net"], totals["overpayments"]), (0, 97700))
+
+    def test_grouped_zero_and_invalid_membership(self):
+        self.data["bank_transactions"].pop()
+        for n, amount in [(8, 68390), (9, 78160)]:
+            self.data["refunds"].append(dict(self.data["refunds"][0], refund_id=f"F{n}",
+                                             payment_id=f"P{n}", amount=amount))
+        self.assertEqual(self.apply()["zero_net"], 1)
+        self.assertEqual(self.row("settlement", "S8")["status"], "ZERO_NET")
+        self.data["settlements"][-1]["merchant_id"] = "other"
+        self.assertEqual(self.apply()["zero_net"], 0)
+        self.assertEqual(self.row("settlement", "S8")["status"], "REQUIRES_REVIEW")
+
+    def test_zero_does_not_override_debit_or_fee_review(self):
+        self.zero_fixture()
+        self.data["refunds"][-1]["amount"] = 97701
+        self.assertEqual(self.apply()["zero_net"], 0)
+        self.assertIn("UNSUPPORTED_DEBIT", self.flags())
+        self.assertEqual(self.row("settlement", "S1")["status"], "REQUIRES_REVIEW")
+        self.data["refunds"][-1]["amount"] = 97700
+        self.data["payments"][0]["rule_id"] = "wrong"
+        self.assertEqual(self.apply()["zero_net"], 0)
+        self.assertEqual(self.row("settlement", "S1")["status"], "REQUIRES_REVIEW")
+        self.data["merchant_fee_rules"].clear()
+        self.assertEqual(self.apply()["zero_net"], 0)
+        self.assertIsNone(self.row("settlement", "S1")["expected"])
+        self.assertEqual(self.row("settlement", "S1")["status"], "REQUIRES_REVIEW")
+
+    def test_previous_control_schema_retains_history(self):
+        self.apply()
+        old = self.key
+        self.db.execute("ALTER TABLE reconciliation_control_totals DROP COLUMN zero_net")
+        self.data["payments"][0]["version"] = 2
+        self.apply()
+        counts = dict(self.db.execute("SELECT run_id, zero_net FROM reconciliation_control_totals"))
+        self.assertEqual(counts, {old: None, self.key: 0})

@@ -25,8 +25,9 @@ WITH members AS (
            d.duplicate, d.credited_at>b.due_at AS late,
            CASE WHEN m.expected>=0 THEN m.expected-d.actual END AS difference,
            CASE WHEN m.expected>=0 AND d.actual IS NOT NULL THEN m.fee_delta END AS explained,
-           CASE WHEN m.captures IS NULL OR m.review OR m.invalid_membership OR m.expected<0
+           CASE WHEN m.captures IS NULL OR m.review OR m.invalid_membership OR m.expected IS NULL OR m.expected<0
                           OR d.credit_count>1 THEN 'REQUIRES_REVIEW'
+                WHEN m.expected=0 AND d.actual IS NULL THEN 'ZERO_NET'
                 WHEN d.actual IS NULL AND b.due_at >= (SELECT as_of FROM params) THEN 'PENDING'
                 WHEN d.actual IS NULL THEN 'OVERDUE'
                 WHEN d.actual=m.expected THEN 'MATCHED' ELSE 'AMOUNT_MISMATCH' END AS status
