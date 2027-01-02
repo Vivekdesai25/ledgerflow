@@ -218,3 +218,79 @@ class Reconciliation(unittest.TestCase):
         self.assertEqual(self.apply()["refunds"], 12500)
         self.assertIn("DUPLICATE_EVIDENCE", self.flags())
         self.assertEqual(self.row("settlement", "S3")["status"], "OVERDUE")
+
+    def current(self, scope="one"):
+        return self.db.execute("SELECT run_id FROM current_runs WHERE scope=?", (scope,)).fetchone()[0]
+
+    def test_unseen_stale_revision_kept_only_in_history(self):
+        p = self.data["payments"][0]
+        p["version"] = 2
+        self.apply()
+        latest = self.key
+        p["version"] = 1
+        self.apply()
+        stale = self.key
+        self.assertEqual(self.row("payment", "P1")["version"], 1)
+        self.assertEqual(self.current(), latest)
+        self.apply()
+        self.assertEqual(self.key, stale)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM reconciliation_runs").fetchone()[0], 2)
+        self.apply("2027-01-04T00:00Z")
+        self.assertEqual(self.current(), latest)
+        self.apply(scope="two")
+        self.assertEqual(self.current("two"), self.key)
+
+    def test_equal_cutoff_correction_and_backfill(self):
+        p = self.data["payments"][0]
+        p["version"] = 1
+        self.apply()
+        p.update(version=2, amount=100100)
+        self.data["orders"][0]["amount"] = 100100
+        self.apply()
+        self.assertEqual(self.current(), self.key)
+        current = self.key
+        p["version"] = 3
+        self.apply("2027-01-02T00:00Z")
+        self.assertEqual(self.current(), current)
+
+    def test_mixed_versions_missing_payment_and_unversioned_regression(self):
+        first, second = self.data["payments"][:2]
+        first["version"], second["version"] = 2, 3
+        self.apply()
+        current = self.key
+        first["version"], second["version"] = 100, 2
+        self.apply()
+        self.assertEqual(self.current(), current)
+        del second["version"]
+        self.apply()
+        self.assertEqual(self.current(), current)
+        self.data["payments"].remove(second)
+        self.apply()
+        self.assertEqual(self.current(), current)
+
+    def test_conflicting_equal_revision_and_incomparable_lineage(self):
+        self.data["lineage"] = dict(origin="lab", payments=2, bank=3)
+        self.apply()
+        current = self.key
+        self.data["payments"][0]["rule_id"] = "different"
+        self.apply()
+        self.assertEqual(self.current(), current)
+        self.data["payments"][0]["rule_id"] = "R1"
+        for lineage in [dict(origin="lab", payments=4, bank=2), dict(origin="lab", payments=4),
+                        dict(origin="other", payments=4, bank=4)]:
+            self.data["lineage"] = lineage
+            self.apply()
+            self.assertEqual(self.current(), current)
+
+    def test_late_cash_advances_but_disappearing_cash_does_not(self):
+        self.apply()
+        bank = self.data["bank_transactions"]
+        bank.append(dict(bank_id="B3", settlement_id="S3", amount=19540,
+                         credited_at="2027-01-02T08:00Z"))
+        self.assertEqual(self.apply()["overdue"], 0)
+        current = self.key
+        self.assertEqual(self.current(), current)
+        bank.pop()
+        self.data["payments"][0]["version"] = 3
+        self.apply()
+        self.assertEqual(self.current(), current)

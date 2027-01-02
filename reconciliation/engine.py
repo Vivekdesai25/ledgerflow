@@ -1,4 +1,5 @@
 """Single-scope, bounded SQL reconciliation. All monetary columns are INR paise."""
+import json
 import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime
@@ -145,12 +146,58 @@ def check(inputs, db, cutoff):
     return totals
 
 
+def can_publish(db, scope, cutoff, inputs, lineage):
+    """Compare whole snapshots under the same write lock as the pointer update."""
+    current = db.execute("""SELECT as_of, inputs FROM current_runs
+        JOIN reconciliation_runs USING (run_id) WHERE current_runs.scope=?""", (scope,)).fetchone()
+    if current is None:
+        return True
+    if cutoff < current["as_of"]:
+        return False
+
+    previous = json.loads(current["inputs"])
+    prior = previous.get("lineage", {})
+    if prior.get("origin") != lineage.get("origin"):
+        return False
+    for source in ("payments", "bank"):
+        if source in prior and lineage.get(source, -1) < prior[source]:
+            return False
+
+    # Missing keys are not tombstones. Equal revisions must agree on business fields.
+    payments = {p["payment_id"]: p for p in inputs["payments"]}
+    for old in normalize("payments", previous["payments"], scope):
+        new = payments.get(old["payment_id"])
+        if new is None or new["version"] < old["version"]:
+            return False
+        if new["version"] == old["version"] and any(
+                old[k] != new[k] for k in COLUMNS["payments"].split()):
+            return False
+
+    # Unversioned support is append-only. A corrected order amount follows its
+    # payment (checked independently against the order before publication).
+    for table, names in COLUMNS.items():
+        if table == "payments":
+            continue
+        fields = names.split()
+        if table == "orders":
+            fields.remove("amount")
+        existing = normalize(table, previous[table], scope)
+        incoming = {tuple(row[k] for k in fields) for row in inputs[table]}
+        if any(tuple(row[k] for k in fields) not in incoming for row in existing):
+            return False
+    return True
+
+
 def reconcile(path, scope, as_of, data):
     if not scope.strip():
         raise ValueError("missing scope")
     cutoff = utc(as_of)
     snapshot = {k: sorted(data[k], key=encoded) for k in COLUMNS}
     snapshot["lineage"] = data.get("lineage", {})
+    for source in ("payments", "bank"):
+        version = snapshot["lineage"].get(source, 0)
+        if type(version) is not int or version < 0:
+            raise ValueError("invalid snapshot revision")
     payload = encoded(snapshot)
     scripts = "\n".join(p.read_text() for p in sorted(SQL.glob("*.sql")))
     run = digest(encoded([scope, cutoff, digest(payload), digest(scripts.encode())]))
@@ -169,8 +216,7 @@ def reconcile(path, scope, as_of, data):
             for name, result in OUTPUTS.items():
                 db.execute(f"CREATE TABLE IF NOT EXISTS {name} AS SELECT ? AS run_id, * FROM {result} WHERE 0", (run,))
                 db.execute(f"INSERT INTO {name} SELECT ?, * FROM {result}", (run,))
-            db.execute("""INSERT INTO current_runs VALUES (?,?)
-                ON CONFLICT(scope) DO UPDATE SET run_id=excluded.run_id
-                WHERE (SELECT as_of FROM reconciliation_runs WHERE run_id=current_runs.run_id)<=?""",
-                       (scope, run, cutoff))
+            if can_publish(db, scope, cutoff, inputs, snapshot["lineage"]):
+                db.execute("""INSERT INTO current_runs VALUES (?,?)
+                    ON CONFLICT(scope) DO UPDATE SET run_id=excluded.run_id""", (scope, run))
         return run, totals
