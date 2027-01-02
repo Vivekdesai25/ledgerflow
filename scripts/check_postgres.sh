@@ -82,5 +82,9 @@ if [[ "${1:-}" == "--lab" ]]; then
     exit
 fi
 python3 -B -m ingestion.demo
+if [[ "${1:-}" == "--lakehouse" ]]; then
+    python3 -B -m processing.scenario "$2"
+    exit
+fi
 PYTHONPATH=. python3 -B tests/ingestion_postgres.py -v
 sql < sql/ingestion/inspect.sql >/dev/null
