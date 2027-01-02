@@ -74,3 +74,6 @@ Add a reviewed optional column in an isolated test. Reject incompatible amount t
 
 **Can time travel replace backups?**
 No. Older snapshots still depend on retained files and transaction history. Independent recovery needs a separate retained copy.
+
+**Why verify both the original evidence and the parsed input before applying financial rules?**
+The first checksum detects changes to the delivery. The second checks the bytes Spark will read, including fields added by the exporter. A valid positive amount can still differ by one paise from the exported value. Conversely, unchanged bytes can contain an invalid status or refund. Business validation still has to check those rules.

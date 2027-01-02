@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from processing.export import digest, encoded, write_once
+from processing.export import digest, encoded, read_verified, write_once
 
 
 @contextmanager
@@ -29,6 +29,7 @@ def pending(root):
     keys = sorted(p.stem for p in (root / "inputs").glob("*.json") if p.stem not in done)
     if not keys:
         return None
+    verified_paths(root, keys)  # Never freeze a new group containing unverified inputs.
     group = root / "metadata" / digest(encoded(keys))
     write_once(group / "inputs.json", encoded(keys))
     return group, keys
@@ -39,7 +40,7 @@ def verified_paths(root, keys):
     paths = []
     for key in keys:
         path = root / "inputs" / f"{key}.json"
-        rows = json.loads(path.read_bytes())
+        rows = json.loads(read_verified(root, key))
         if not rows or len(rows) != rows[0]["records_read"]:
             raise ValueError(f"incomplete run: {key}")
         checksum = rows[0]["checksum"]

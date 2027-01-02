@@ -33,3 +33,8 @@ The initial baseline found no WSL Docker socket and reported a missing Docker De
 
 ## M04 · More Delta versions than business changes
 The gateway table reached v2 before the historical insert. Reading the operation metrics in its Delta log showed that v2 inserted and updated zero rows. The simulated interruption occurred after the first MERGE committed and before its marker. The retry safely ran MERGE again. A deliberate stale payment MERGE also recorded a zero-write transaction. Check the operation metrics, scoped IDs and balance before treating a new table version as new cash.
+
+## M04-F01 · A one-paise edit passed the original checksum
+I reproduced the review finding on a copy of gateway run 3 from the original M04 demo. Changing 30,000 to 30,001 paise in the parsed JSON left the raw batch and lineage intact. The old verified_paths accepted it. Both amounts are positive integers, so an amount-range check would also pass.
+
+The [exporter](../../processing/export.py) now saves a separate digest of the exact bytes it publishes. [Verification](../../processing/state.py) checks those bytes before parsing and retains the original evidence check. The regression suite edits temporary copies before Bronze and after a simulated interruption. See [recovery guidance](../lakehouse.md#parsed-input-integrity-and-legacy-roots).

@@ -41,6 +41,15 @@ Each path under silver/ is a separate Delta table keyed by source, scope and bus
 
 The M03 scope identifies the namespace for merchant and gateway IDs. Payment IDs are globally unique within the dedicated source database. The gateway and bank files do not independently supply a merchant ID. They must be scoped upstream where IDs can overlap. Never join on bare P1 alone.
 
+## Parsed input integrity and legacy roots
+The original SHA-256 protects the delivered batch bytes. A second SHA-256 covers the exact serialized bytes of each parsed run, including payloads, metadata, whitespace and row order. The input key identifies an origin and run. It cannot establish that the contents stayed the same.
+
+[Export](../processing/export.py) serializes once, publishes a write-once `integrity/<input_id>.sha256` file and only then atomically links `inputs/<input_id>.json`. A digest alone cannot be discovered as input. A retry after the JSON link but before the export receipt checks the existing bytes and completes the receipt. The loader checks integrity before freezing new inputs and again on processing and recovery, even when Bronze exists. An integrity error blocks the group. Row quarantine is for data that passed file verification but failed a business or schema check.
+
+**Upgrading from pre-M04-F01 artifacts** · Keep the old root unchanged for investigation. Missing digests block re-export of receipted inputs and processing of pending inputs. Completed groups are not retroactively certified. Never generate a digest from an untrusted local JSON file. For the demonstration, run `./scripts/check_lakehouse.sh` to build a fresh isolated root. With an authoritative M03 database, repeat the export and process commands above with a new empty root and the same origin. If neither the source nor a trusted backup containing both files exists, leave the input blocked. For damaged current artifacts, restore the exact trusted files before retrying.
+
+This protects against accidental changes under the single-writer assumption. Anyone able to replace both data and digest could bypass the check. It does not authenticate the producer or validate the financial meaning of a delivered value.
+
 ## Recovery protocol
 1. [One local writer](../processing/state.py) holds an advisory file lock. The immutable list of input hashes freezes the pending group. The next invocation resumes it before considering later inputs.
 2. Verify pending row references and recheck the original evidence checksum on every attempt. A mismatch leaves the group pending until the exact bytes are restored. Publish one Snappy Parquet part per tiny group by same-filesystem directory rename. Persist the decision plan before writing Silver, so retry accounting stays consistent after a partial commit.
@@ -65,7 +74,7 @@ The [fixture](../processing/scenario.py) exported seven committed runs, followed
 - **Parquet** · Column projection and typed storage suit repeat analysis. Coalescing tiny groups controls file count. Date partitioning would multiply small files. The test prints the physical projection plan, time to launch Spark, a warm filtered count, file count and compressed bytes. The count can prune more columns than the displayed projection. This is a diagnostic, with no throughput claim.
 - **Delta** · A transaction log selects the consistent file set for each table version. This follows the file-and-log design in [Armbrust et al., VLDB 2020](https://www.vldb.org/pvldb/vol13/p3411-armbrust.pdf). The distinction between accessible columnar files and table-level management reflects [Lakehouse, CIDR 2021](https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf). This experiment uses local storage and does not test cloud scale.
 
-Regression checks: 30 lightweight tests and 11 ingestion integration tests passed. On the export-only path, all 26 distinct row IDs resolved to evidence matching its checksum. Gateway demo captures summed to 340,000 paise using only accepted rows in that scope. Silver matched this independent target.
+Regression checks: 33 lightweight tests and 11 ingestion integration tests passed. On the export-only path, all 26 distinct row IDs resolved to evidence matching its checksum. Gateway demo captures summed to 340,000 paise using only accepted rows in that scope. Silver matched this independent target.
 
 ## Measured outcomes
 The Python environment and runtime occupied 657,240,064 allocated bytes combined (about 627 MiB). The retained demo root occupied 648 KiB. The installer checked the Temurin archive and pinned Python distributions with SHA-256 and the Delta jars against Maven Central SHA-1 digests. The environment used Python 3.12.3, Temurin 17.0.21.1+2, Spark 4.0.2, Scala 2.13.16 and Delta 4.0.1. Spark confirmed local[2], a 1 GiB configured driver heap, parallelism 2, four shuffle partitions, UTC and no UI. These are settings, not peak memory measurements.

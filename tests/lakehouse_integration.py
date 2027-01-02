@@ -1,5 +1,6 @@
 """Separate real-Spark integration suite. The shell harness supplies a fresh M03 export."""
 import json
+import shutil
 import sys
 import time
 from collections import Counter
@@ -13,7 +14,7 @@ from processing.export import digest
 from processing.quality import TABLES, decide
 from processing.runner import merge, process
 from processing.spark_session import start
-from processing.state import pending
+from processing.state import pending, verified_paths
 
 
 def interrupt(expected):
@@ -94,9 +95,40 @@ def contracts(spark, bronze, current):
     print("Schema and conflict cases", len(decisions))
 
 
+def check_parsed_tamper(spark, root):
+    """Exercise the real processing entry point without changing the retained demo."""
+    with TemporaryDirectory() as tmp:
+        clone = Path(tmp)
+        for name in ("inputs", "integrity", "evidence", "metadata", "bronze"):
+            if (root / name).exists():
+                shutil.copytree(root / name, clone / name)
+        group, keys = pending(clone)
+        path = next(p for p in (clone / "inputs").glob("*.json")
+                    if json.loads(p.read_bytes())[0]["run_id"] == 3)
+        trusted = path.read_bytes()
+        changed = trusted.replace(b"30000", b"30001", 1)
+        assert changed != trusted
+        path.write_bytes(changed)
+        try:
+            process(spark, clone)
+        except ValueError as exc:
+            assert "parsed input digest mismatch" in str(exc)
+        else:
+            raise AssertionError("modified amount reached processing")
+        assert pending(clone) == (group, keys)
+        assert {f.name for f in group.iterdir()} == {"inputs.json"}
+        assert (clone / "bronze").exists() == (root / "bronze").exists()
+        assert not (clone / "quality").exists() and not (clone / "silver").exists()
+        path.write_bytes(trusted)
+        assert len(verified_paths(clone, keys)) == len(keys)
+
+
 def run_checks(spark, root):
     first = pending(root)[0]
+    check_parsed_tamper(spark, root)
     expect_interruption(spark, root, "bronze")
+    check_parsed_tamper(spark, root)
+    print("PASS: parsed tamper blocked before Bronze and during recovery")
     bronze_path = root / "bronze" / first.name
     parts = list(bronze_path.glob("*.parquet"))
     original = [digest(p.read_bytes()) for p in parts]

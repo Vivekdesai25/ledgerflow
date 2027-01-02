@@ -33,6 +33,24 @@ def encoded(obj):
     return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()
 
 
+def input_digest(root, key):
+    return root / "integrity" / f"{key}.sha256"
+
+
+def read_verified(root, key):
+    """Compare exact bytes before parsing. Never bootstrap trust from a local copy."""
+    try:
+        expected = input_digest(root, key).read_bytes()
+        data = (root / "inputs" / f"{key}.json").read_bytes()
+    except FileNotFoundError as exc:
+        raise ValueError(f"missing parsed input or digest for {key}; restore trusted files "
+                         "or re-export to a fresh root") from exc
+    if digest(data).encode() != expected:
+        raise ValueError(f"parsed input digest mismatch for {key}; restore trusted files "
+                         "or re-export to a fresh root")
+    return data
+
+
 def land(root, origin, delivery):
     """Keep byte-exact batch evidence separate from M03's parsed JSONB records."""
     raw = bytes.fromhex(delivery["evidence_hex"])
@@ -51,7 +69,13 @@ def land(root, origin, delivery):
     for row in rows:
         rid = digest(encoded([key, row["row_no"]]))
         records.append(dict(meta, **row, record_id=rid))
-    write_once(root / "inputs" / f"{key}.json", encoded(records))
+    data = encoded(records)
+    path = root / "inputs" / f"{key}.json"
+    if path.exists():
+        read_verified(root, key)
+    # Only the final JSON link is discoverable by pending(). A digest alone is inert.
+    write_once(input_digest(root, key), digest(data).encode())
+    write_once(path, data)
     return key
 
 
@@ -79,7 +103,11 @@ def export(root, origin):
         raise ValueError("assign a stable database generation name")
     with session() as db:
         # Re-scan this small catalog, including lower IDs that finished late.
-        known = [int(p.stem) for p in (root / "receipts" / digest(origin.encode())).glob("*.done")]
+        known = []
+        for receipt in (root / "receipts" / digest(origin.encode())).glob("*.done"):
+            run_id = int(receipt.stem)
+            read_verified(root, digest(encoded([origin, run_id])))
+            known.append(run_id)
         sql = SNAPSHOT
         if known:
             ids = ",".join(map(str, known))
