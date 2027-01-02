@@ -1,0 +1,7 @@
+root = "data/lakehouse"
+master = "local[2]"
+driver_memory = "1g"
+shuffle_partitions = 4
+parallelism = 2
+timezone = "UTC"
+compression = "snappy"
