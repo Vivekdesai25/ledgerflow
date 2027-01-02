@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+- Verify incremental Silver MERGE, precision, schema enforcement, recovery and Delta time travel using the pinned local Spark runtime.
 - Verify pending evidence checksums and row lineage before processing or resuming a lakehouse group.
 - Add a scoped M03 evidence export, immutable local input manifest and M04 Spark/Delta processing harness.
 - Poll for PostgreSQL container removal and preserve earlier test failures during cleanup.

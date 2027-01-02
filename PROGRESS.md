@@ -6,7 +6,7 @@ Budget in hours. Each milestone includes tests and learning notes. P0 covers the
 | M01 Foundation | 3 | P0 | Verified locally | Independent main, rules, architecture, backlog and contribution checks |
 | M02 Sources | 5 | P0 | Verified locally | Recreate PostgreSQL, load and verify seeded cases, configure scale and rates |
 | M03 Ingestion | 6 | P0 | Merged · PR #2 | Replay a batch without duplicates, audit files and advance watermarks safely |
-| M04 Spark and Delta | 7 | P0 | In progress | Validate Bronze to Silver, quarantine invalid rows, prove merge and history |
+| M04 Spark and Delta | 7 | P0 | Verified locally · awaiting merge | Validate Bronze to Silver, quarantine invalid rows, prove merge and history |
 | M05 Reconciliation | 8 | P0 | Planned | Match groups, historical rates, late corrections and ambiguous records against truth |
 | M06 Warehouse | 6 | P0 | Planned | dbt-duckdb facts and dimensions tie to source totals |
 | M07 Airflow | 5 | P0 | Planned | Run DAG and restart a failed task safely |
@@ -23,4 +23,4 @@ Budget in hours. Each milestone includes tests and learning notes. P0 covers the
 - [M01–M02 checkpoint](docs/m01-m02.md) verified local CI commands, both export modes, schema counts and teaching examples. M03 merged at 6b97e5b through PR #2. Post-merge CI passed and issue #1 closed.
 - [M03 verification](docs/ingestion.md) passed 25 Python tests, 11 PostgreSQL ingestion tests and the M02 SQL suite. Seven deliveries ended at six current captures totaling 340,000 paise. The reviewed fix is part of main.
 - PR #2 cleanup review · three consecutive demonstrations exited 0 with zero containers remaining. [Failure simulations and fix](docs/learning/debugging-notes.md).
-- M04 issue #3 · 30 lightweight tests and 11 M03 PostgreSQL integration tests passed. The demo exported seven initial runs and two later runs. Both repeat exports added zero. [Lakehouse guide](docs/lakehouse.md). Spark installation, integration, physical plan measurements and hosted checks pending. No M05 work.
+- M04 issue #3 · 30 lightweight tests and 11 M03 PostgreSQL integration tests passed. The demo exported seven initial runs and two later runs. Both repeat exports added zero. [Lakehouse guide](docs/lakehouse.md). Local Spark integration passed with 26 Bronze rows, 22 current Silver facts, two rejects and one duplicate. Delta v1 and v2 payment balances were 450,000 and 451,600 paise. Recovery and stale replay passed. Check the PR for hosted results. No M05 work.

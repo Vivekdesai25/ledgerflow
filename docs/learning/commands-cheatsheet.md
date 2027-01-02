@@ -55,3 +55,13 @@ root=$(mktemp -d "$PWD/data/export-test.XXXXXX")
 ```
 
 The initial and additional counts are seven and two runs. See [setup and integration commands](../lakehouse.md) for the separate Spark test and its verification status.
+
+### Verified full run
+From the project root with Docker running and the PostgreSQL image cached, run the setup script once per environment, then the demo.
+
+```bash
+./scripts/setup_spark.sh
+./scripts/check_lakehouse.sh
+```
+
+The script prints the retained root, releases the PostgreSQL container before Spark starts and stops the Spark session at exit. Look for the initial gateway result (6, 340000), the 20 schema cases and the payment transition from 8 rows to 9. A fresh demo uses a new root. To check for pending work in the same root, use the process command in the [guide](../lakehouse.md).

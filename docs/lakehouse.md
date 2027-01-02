@@ -1,6 +1,6 @@
 # M04 · From ingestion evidence to current facts
 
-**Verification boundary** · The PostgreSQL export and manifest checks ran locally. Spark and Delta integration results are pending. Counts below distinguish exported rows from assertions still to run.
+**Local verification · 2027-01-02** · The full PostgreSQL → Parquet → Delta demonstration passed. Measurements below are one local WSL run with small synthetic data.
 
 ## Setup and entry points
 Work from the repository root on x86-64 Ubuntu with Python 3.12. The demo needs the cached postgres:16-alpine image and Docker Desktop integration. Review downloads before running the setup script.
@@ -50,9 +50,9 @@ The M03 scope identifies the namespace for merchant and gateway IDs. Payment IDs
 These guarantees assume a local filesystem, retained files and a single cooperating writer. No atomic multi-table snapshot, automatic repair of missing outputs, exactly-once transport, production-scale export, deletion capture or retention policy is provided. Use the completion manifest when consuming a group. Delta history requires both transaction logs and referenced data files. Time travel is not an independent backup.
 
 ## Verification scenario
-The [fixture](../processing/scenario.py) exported seven committed runs, followed by two more. Both repeat exports returned zero. The [Spark suite](../tests/lakehouse_integration.py) checks these expected results.
+The [fixture](../processing/scenario.py) exported seven committed runs, followed by two more. Both repeat exports returned zero. The [Spark suite](../tests/lakehouse_integration.py) verified the following results, including scope separation.
 
-| Input | Rows | Expected effect |
+| Input | Rows | Verified effect |
 |---|---:|---|
 | Gateway demo | 9 | 6 captures worth 340,000 paise, one duplicate and two rejects |
 | Bank | 6 | 6 credits worth 407,510 paise |
@@ -65,4 +65,21 @@ The [fixture](../processing/scenario.py) exported seven committed runs, followed
 - **Parquet** · Column projection and typed storage suit repeat analysis. Coalescing tiny groups controls file count. Date partitioning would multiply small files. The test prints the physical projection plan, time to launch Spark, a warm filtered count, file count and compressed bytes. The count can prune more columns than the displayed projection. This is a diagnostic, with no throughput claim.
 - **Delta** · A transaction log selects the consistent file set for each table version. This follows the file-and-log design in [Armbrust et al., VLDB 2020](https://www.vldb.org/pvldb/vol13/p3411-armbrust.pdf). The distinction between accessible columnar files and table-level management reflects [Lakehouse, CIDR 2021](https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf). This experiment uses local storage and does not test cloud scale.
 
-Local checkpoint before installing Spark: 30 lightweight tests and 11 ingestion integration tests passed. On the export-only path, all 26 distinct row IDs resolved to evidence matching its checksum. Gateway demo captures summed to 340,000 paise using only accepted rows in that scope. This measured input balance is the independent target for Silver.
+Regression checks: 30 lightweight tests and 11 ingestion integration tests passed. On the export-only path, all 26 distinct row IDs resolved to evidence matching its checksum. Gateway demo captures summed to 340,000 paise using only accepted rows in that scope. Silver matched this independent target.
+
+## Measured outcomes
+The Python environment and runtime occupied 657,240,064 allocated bytes combined (about 627 MiB). The retained demo root occupied 648 KiB. The installer checked the Temurin archive and pinned Python distributions with SHA-256 and the Delta jars against Maven Central SHA-1 digests. The environment used Python 3.12.3, Temurin 17.0.21.1+2, Spark 4.0.2, Scala 2.13.16 and Delta 4.0.1. Spark confirmed local[2], a 1 GiB configured driver heap, parallelism 2, four shuffle partitions, UTC and no UI. These are settings, not peak memory measurements.
+
+| Stage | Rows in | Result | Delta history |
+|---|---:|---|---|
+| Bronze snapshot | 23 | 20 inserts, one duplicate, two M03 rejects | Parquet |
+| Bronze increment | 3 | Two inserts and one update | Parquet |
+| Silver gateway | 10 | Seven current across two scopes | v1 six inserts, v2 retry with zero writes, v3 historical insert |
+| Silver bank | 6 | Six current | v1 six inserts |
+| Silver payments | 10 | Nine current | v1 eight inserts, v2 one update and one insert, v3 stale MERGE with zero writes |
+
+Each table began at v0 with CREATE TABLE. Payment time travel read v1 at 450,000 paise and current v2 at 451,600 before the deliberate stale write test. Replaying the original eight rows classified seven unchanged and one superseded. Directly challenging the MERGE predicate left the v2 balance intact at v3. The normal replay with a complete manifest created no transaction. Quarantine retained the amount and conflict reasons exactly once. A total of 23 accepted revisions became 22 current facts. Do not add the balances of these overlapping streams.
+
+The integration suite interrupted processing after Bronze publication, after a gateway commit before its marker, and before group completion. Each attempt recovered the frozen inputs. Twenty adversarial and valid schema cases included a 9,007,199,254,740,993-paise integer. An isolated ALTER TABLE added a nullable column without changing old rows.
+
+Spark startup took 6.574 seconds. Initial Bronze used one 13,166-byte Snappy file. The plan read source, run_id and row_no and pushed the gateway predicate into the Parquet scan. The warm filtered count found nine rows in 0.222 seconds. Both Bronze files totaled 22,869 bytes. These timings include local scheduling effects, and are unsuitable for estimating production throughput.

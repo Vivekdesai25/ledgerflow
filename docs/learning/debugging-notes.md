@@ -30,3 +30,6 @@ Ten simulated cases covered immediate and delayed removal, timeout and both Dock
 
 ## M04 · Docker engine unavailable
 The initial baseline found no WSL Docker socket and reported a missing Docker Desktop Linux engine pipe. Once the engine became available, the Linux client reported Docker 29.10.2 and the same baseline passed all 11 ingestion tests. Check Docker Desktop availability before changing the loader or installing another engine.
+
+## M04 · More Delta versions than business changes
+The gateway table reached v2 before the historical insert. Reading the operation metrics in its Delta log showed that v2 inserted and updated zero rows. The simulated interruption occurred after the first MERGE committed and before its marker. The retry safely ran MERGE again. A deliberate stale payment MERGE also recorded a zero-write transaction. Check the operation metrics, scoped IDs and balance before treating a new table version as new cash.
