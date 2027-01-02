@@ -25,3 +25,6 @@ Two checks catch different defects. Python can see replayed E4. SQL can expose a
 
 ## M03 · Two commit boundaries
 Follow the [M03 diagram](../architecture.md). First persist input and register a run. Then commit row decisions, success and the watermark together. A rollback preserves the attempt and original delivery. Storing everything in one transaction would also erase evidence of the failed attempt. The separate registration means an abandoned run needs recovery.
+
+## M04 · Why another manifest?
+The [M04 diagram](../architecture.md) has no return path to M03 watermarks. PostgreSQL already accepted the data. If a Silver write fails, downstream processing should resume its unfinished group without replaying ingestion. The export receipt identifies saved inputs. A separate completion file records that all downstream tables finished.

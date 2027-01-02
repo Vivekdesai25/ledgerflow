@@ -3,6 +3,8 @@ M01 defines the problem and design. M02 implements synthetic sources, snapshot c
 
 See the [M01–M02 retrospective](../m01-m02.md) for source history, acceptance cases and verified results.
 
+[M04 lakehouse guide](../lakehouse.md) connects the committed runs to Bronze and Silver. Consult its verification boundary before presenting results.
+
 ## Recommended order
 | Step | Guide | Question to answer |
 |---|---|---|

@@ -16,3 +16,6 @@ The [SQL negative tests](../../tests/constraints.sql) catch specific errors in n
 - A crash before commit leaves the old cursor intact. Check audit, rerun the exact input or replay the batch ID. A dead session can leave RUNNING until the next lock holder marks it INTERRUPTED.
 - If the response was lost after commit, inspect SUCCEEDED. Replaying the batch skips the delivery. Never reset watermarks to fix an uncertain response.
 - Tests interrupt registration, row processing, staging, the pre-watermark boundary and the response after commit. See [integration tests](../../tests/ingestion_postgres.py).
+
+## M04 · Resume one group
+After Bronze publication, an unfinished manifest makes the group eligible again. After one table commits, the runner can reuse that table's marker. A crash between the commit and its marker retries the guarded MERGE. If all tables finish before the manifest, their markers let the next attempt finish accounting. Inspect [the recovery tests](../../tests/lakehouse_integration.py). Never delete a transaction log or reset an M03 watermark to repair a downstream failure.

@@ -27,3 +27,6 @@ An independent review observed a failure after the PostgreSQL tests passed. The 
 The [cleanup trap](../../scripts/check_postgres.sh) saves the incoming status and checks the exact container ID immediately, then up to 20 more times at 250 ms intervals. A stop error, listing error or timeout is reported and fails an otherwise successful run. An existing test failure keeps its original code.
 
 Ten simulated cases covered immediate and delayed removal, timeout and both Docker command failures with incoming codes 0 and 42. Three consecutive runs with cached PostgreSQL each passed all 11 integration tests, exited 0 and left no test containers.
+
+## M04 · Docker engine unavailable
+The initial baseline found no WSL Docker socket and reported a missing Docker Desktop Linux engine pipe. Once the engine became available, the Linux client reported Docker 29.10.2 and the same baseline passed all 11 ingestion tests. Check Docker Desktop availability before changing the loader or installing another engine.

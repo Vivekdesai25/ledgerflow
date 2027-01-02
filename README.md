@@ -2,7 +2,7 @@
 **Financial Reconciliation & Data Reliability Lakehouse**
 Every transaction accounted for.
 
-**Under active development · M03 implemented on the review branch**
+**Under active development · M03 merged · M04 in progress**
 
 LedgerFlow follows synthetic INR payments from checkout to bank credit. In the default example, a merchant captures ₹4,500 and receives ₹4,075.10. Fees and a partial refund explain ₹228.50 of the gap. One missing bank credit and a ₹1 fee overcharge explain the remaining ₹196.40.
 
@@ -10,7 +10,9 @@ LedgerFlow follows synthetic INR payments from checkout to bank credit. In the d
 
 [Incremental ingestion and recovery](docs/ingestion.md) handles gateway JSON, bank CSV and PostgreSQL payment changes. Replay the seven-run demonstration with `./scripts/check_postgres.sh` using the cached image.
 
-**Planned** · PySpark and Delta Lake processing, Airflow orchestration, dbt and DuckDB reporting, and an interactive public demo. The end-to-end lakehouse is still in development.
+**In progress** · [M04 Bronze Parquet and Silver Delta](docs/lakehouse.md) uses committed M03 data. The bulk export and input manifest passed local checks. Spark runtime verification is pending.
+
+**Planned** · Airflow orchestration, dbt and DuckDB reporting, and an interactive public demo. The end-to-end lakehouse is still in development.
 
 [M01–M02 retrospective](docs/m01-m02.md) · [Learning guide](docs/learning/README.md) · [Code walkthrough](docs/learning/code-walkthrough.md) · [SQL explained](docs/learning/important-sql-queries.md) · [Presentation notes](docs/learning/project-presentation.md)
 

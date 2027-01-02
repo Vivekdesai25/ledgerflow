@@ -1,0 +1,68 @@
+# M04 · From ingestion evidence to current facts
+
+**Verification boundary** · The PostgreSQL export and manifest checks ran locally. Spark and Delta integration results are pending. Counts below distinguish exported rows from assertions still to run.
+
+## Setup and entry points
+Work from the repository root on x86-64 Ubuntu with Python 3.12. The demo needs the cached postgres:16-alpine image and Docker Desktop integration. Review downloads before running the setup script.
+
+```bash
+./scripts/setup_spark.sh
+./scripts/check_lakehouse.sh
+```
+
+[Setup](../scripts/setup_spark.sh) uses Python venv and [pinned pip packages](../requirements-spark.txt). It accepts an installed Linux Java 17 or extracts Temurin JRE 17.0.21.1+2 under .runtime. PySpark 4.0.2 supplies Spark, Scala 2.13.16 and Py4J 0.10.9.9. [Spark's support matrix](https://spark.apache.org/docs/4.0.2/) includes Java 17 and Python 3.12. [Delta's releases](https://docs.delta.io/releases/) pair Delta 4.0.1 with Spark 4.0.x. Delta's Scala 2.13 artifact matches Spark's binary line. Cache delta-spark_2.13 and delta-storage 4.0.1 from Maven Central and pass their local paths to spark.jars. No second Spark distribution, Ivy resolution on startup or JDBC driver is required.
+
+The [harness](../scripts/check_lakehouse.sh) creates a fresh ignored data/m04.* directory, prints its path, runs M03 and exports two waves before PostgreSQL cleanup. The Spark test then uses only those local files. Keep the directory to inspect results. Run again for a separate demonstration. There is no destructive rebuild command.
+
+For a live dedicated M03 lab, export from the nested shell using a stable name unique to this database generation. Repeat the export with the same name for later deliveries. Choose a different name after recreating the database. Identity collisions across independent producers also require distinct M03 scopes.
+
+```bash
+python3 -B -m processing.runner export --origin lab-a --root data/lakehouse
+.venv-spark/bin/python -m processing.runner process --root data/lakehouse
+```
+
+The second command also works after lab shutdown with the same root. It processes unfinished and newly landed inputs. Do not mix environments or change a root's configuration during recovery.
+
+## Data contract
+- [Export](../processing/export.py) bulk-reads SUCCEEDED runs with detail rows. Interrupted, failed, empty and suppressed replays have no committed classified rows. M03 retains their attempt history. The export includes rejected and duplicate detail. A receipt follows successful landing of the exact batch bytes and structured input. A missing run ID remains eligible even if higher IDs have arrived.
+- Evidence files are content-addressed by SHA-256. For gateway and bank they preserve original delivery bytes. For payments they preserve M03's serialized change extract, not PostgreSQL physical storage. Parsed payload text is a separate representation. For invalid rows it may be null. The batch checksum plus logical row number locates the evidence.
+- Bronze stores one row per origin, run and logical row number. Independent database generations need distinct origins. Committed later attempts have distinct run identities. Bronze keeps source, scope, source version, business and event IDs, attempt, mode, checksum, evidence path, outcome, reason and timestamps. Original event text is retained in the payload or evidence.
+- Quality decisions are immutable Parquet per input group. Rejections also land in quarantine with stage, reason, transformation time and the Bronze record ID. M03 reasons take precedence. Equal business versions with different normalized facts are rejected. A trusted existing version wins over a conflicting incoming value. Without an existing fact, quarantine all contradictory candidates for that version.
+- [Validation](../processing/quality.py) uses an explicit envelope and source payload schema. It requires nonempty keys, matching business ID, positive signed 64-bit integer paise, valid offset-bearing event timestamps and known status and schema. It maps captures, credits and payment images into distinct kinds. Unknown optional payload attributes stay in Bronze. Missing required fields and incompatible money types go to quarantine. Approve new versions through contract review, migrations and new test fixtures before replaying against a separate managed root. No global schema auto-merge.
+
+## Silver tables
+Each path under silver/ is a separate Delta table keyed by source, scope and business ID. Keep totals separate. The current payment table retains only the latest valid change. Full input history stays in Bronze.
+
+| Table | Business ID | Version and rule |
+|---|---|---|
+| gateway_captures | payment_id | Immutable version 0, one per scoped capture |
+| bank_transactions | settlement_id | Immutable version 0, one scoped deposit |
+| payments_current | payment_id | Positive change_id, update only on strict increase |
+
+The M03 scope identifies the namespace for merchant and gateway IDs. Payment IDs are globally unique within the dedicated source database. The gateway and bank files do not independently supply a merchant ID. They must be scoped upstream where IDs can overlap. Never join on bare P1 alone.
+
+## Recovery protocol
+1. [One local writer](../processing/state.py) holds an advisory file lock. The immutable list of input hashes freezes the pending group. The next invocation resumes it before considering later inputs.
+2. Publish one Snappy Parquet part per tiny group by same-filesystem directory rename. Persist the decision plan before writing Silver, so retry accounting stays consistent after a partial commit.
+3. Publish rejects once. For each affected table, [MERGE](../processing/runner.py) only ranked inserts and newer payment revisions. Mark each table after its Delta commit. A crash in between repeats the guarded MERGE. Success in one table does not imply success in another.
+4. Publish complete.json only after all outputs. It accounts for inserted, updated, unchanged, superseded, duplicate and rejected rows. These are logical decisions for the group. Count accepted M03 rows from the outcome column separately. A recovery retry can physically change fewer rows than the original plan. No M03 cursors are updated.
+
+These guarantees assume a local filesystem, retained files and a single cooperating writer. No atomic multi-table snapshot, automatic repair of missing outputs, exactly-once transport, production-scale export, deletion capture or retention policy is provided. Use the completion manifest when consuming a group. Delta history requires both transaction logs and referenced data files. Time travel is not an independent backup.
+
+## Verification scenario
+The [fixture](../processing/scenario.py) exported seven committed runs, followed by two more. Both repeat exports returned zero. The [Spark suite](../tests/lakehouse_integration.py) checks these expected results.
+
+| Input | Rows | Expected effect |
+|---|---:|---|
+| Gateway demo | 9 | 6 captures worth 340,000 paise, one duplicate and two rejects |
+| Bank | 6 | 6 credits worth 407,510 paise |
+| Source payments | 8 | 8 images worth 450,000 paise |
+| Historical gateway scope | 1 | Separate capture worth 100,000 paise |
+| Payment correction and late insert | 2 | P1 gains 100 paise, P10 adds 1,500. Current total 451,600 paise. |
+
+## Decisions and experiment
+- **Spark** · Native expressions and windows support typed processing without Python UDF serialization. The [session](../processing/spark_session.py) limits CPU and shuffle tasks. This small example would be cheaper in plain SQL. Spark is here to exercise distributed execution semantics.
+- **Parquet** · Column projection and typed storage suit repeat analysis. Coalescing tiny groups controls file count. Date partitioning would multiply small files. The test prints the physical projection plan, time to launch Spark, a warm filtered count, file count and compressed bytes. The count can prune more columns than the displayed projection. This is a diagnostic, with no throughput claim.
+- **Delta** · A transaction log selects the consistent file set for each table version. This follows the file-and-log design in [Armbrust et al., VLDB 2020](https://www.vldb.org/pvldb/vol13/p3411-armbrust.pdf). The distinction between accessible columnar files and table-level management reflects [Lakehouse, CIDR 2021](https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf). This experiment uses local storage and does not test cloud scale.
+
+Local checkpoint before installing Spark: 29 lightweight tests and 11 ingestion integration tests passed. On the export-only path, all 26 distinct row IDs resolved to evidence matching its checksum. Gateway demo captures summed to 340,000 paise using only accepted rows in that scope. This measured input balance is the independent target for Silver.

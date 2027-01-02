@@ -44,3 +44,14 @@ python3 -B -m ingestion audit
 ```
 
 In order, expect eight accepted captures and one duplicate, nine skipped deliveries, six credits, eight payment versions, zero changes and three duplicates with the payment cursor still at 8. Audit shows up to 20 recent attempts. Replay takes a batch ID, not an attempt ID. Type `exit` in the nested shell to remove only the temporary lab. Do not reuse its IDs in another database.
+
+## M04 · Separate processing environment
+Run `python3 -B -m unittest discover -s tests` without Spark. To reproduce the verified PostgreSQL export alone, use a new ignored directory in Bash.
+
+```bash
+mkdir -p data
+root=$(mktemp -d "$PWD/data/export-test.XXXXXX")
+./scripts/check_postgres.sh --lakehouse "$root"
+```
+
+The initial and additional counts are seven and two runs. See [setup and integration commands](../lakehouse.md) for the separate Spark test and its verification status.

@@ -9,3 +9,6 @@ Start with the guarantee each tool provides. For example, a duplicate settlement
 | Disposable Docker container | [Integration script](../../scripts/check_postgres.sh) gives each run empty databases and leaves the cached image. | A persistent database helps manual exploration but stale rows can affect repeat runs. |
 
 **Interview takeaway** · A foreign key proves the payment exists. It cannot alone prove several successful refunds stay within its amount. The snapshot checker handles that aggregate. Concurrent refund enforcement remains future work.
+
+## M04 · Processing trade-offs
+[Decision notes](../lakehouse.md) compare Spark expressions with plain SQL, Parquet with logged Delta tables and single-writer recovery with a multi-table transaction. The selected architecture prioritizes revision safety and traceability. The tiny sample cannot establish a performance advantage.
