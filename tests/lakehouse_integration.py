@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from delta.tables import DeltaTable
 from pyspark.sql import functions as F
 
+from reconciliation_integration import demonstrate
 from processing.export import digest
 from processing.quality import TABLES, decide
 from processing.runner import merge, process
@@ -211,6 +212,7 @@ def run_checks(spark, root):
         spark.sql(f"ALTER TABLE delta.`{path}` ADD COLUMNS (note STRING)")
         assert spark.read.format("delta").load(path).first().note is None
     print("PASS: replay, time travel, stale guard, schema addition, lineage and recovery")
+    demonstrate(spark, root, previous, timeline[-1][0], history(spark, paths["bank"])[-1][0])
 
 
 if __name__ == "__main__":
