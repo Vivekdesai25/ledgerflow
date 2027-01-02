@@ -44,3 +44,24 @@ python3 -B -m ingestion audit
 ```
 
 In order, expect eight accepted captures and one duplicate, nine skipped deliveries, six credits, eight payment versions, zero changes and three duplicates with the payment cursor still at 8. Audit shows up to 20 recent attempts. Replay takes a batch ID, not an attempt ID. Type `exit` in the nested shell to remove only the temporary lab. Do not reuse its IDs in another database.
+
+## M04 · Separate processing environment
+Run `python3 -B -m unittest discover -s tests` without Spark. To reproduce the verified PostgreSQL export alone, use a new ignored directory in Bash.
+
+```bash
+mkdir -p data
+root=$(mktemp -d "$PWD/data/export-test.XXXXXX")
+./scripts/check_postgres.sh --lakehouse "$root"
+```
+
+The initial and additional counts are seven and two runs. See [setup and integration commands](../lakehouse.md) for the separate Spark test and its verification status.
+
+### Verified full run
+From the project root with Docker running and the PostgreSQL image cached, run the setup script once per environment, then the demo.
+
+```bash
+./scripts/setup_spark.sh
+./scripts/check_lakehouse.sh
+```
+
+The script prints the retained root, releases the PostgreSQL container before Spark starts and stops the Spark session at exit. Look for the initial gateway result (6, 340000), the 20 schema cases and the payment transition from 8 rows to 9. A fresh demo uses a new root. To check for pending work in the same root, use the process command in the [guide](../lakehouse.md).

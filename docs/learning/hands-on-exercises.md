@@ -1,4 +1,4 @@
-# Eight exercises
+# Eleven exercises
 Use the [command guide](commands-cheatsheet.md) from the repository root. Predict each result before running it. All changes below stay in memory.
 
 ## M01 · Foundation and requirements
@@ -57,3 +57,8 @@ In the [fresh lab](commands-cheatsheet.md) run the first two gateway commands an
 
 ### 2. Recover and backfill
 Run `./scripts/check_postgres.sh` outside the lab. Cover the last three lines of the demo table and predict their totals. The interruption leaves 150,000 paise, recovery raises it to 240,000 and backfill reaches 340,000. Explain why the last two marks both equal 4 using the [transaction diagram](../architecture.md).
+
+## M04 · Three lab exercises
+1. Run the [export-only command](commands-cheatsheet.md). Inspect the first input's evidence reference and compare its checksum with sha256sum of the referenced file. Explain why hashing the parsed JSON could differ.
+2. With the Spark runtime available, inspect the projection plan from the [integration suite](../../tests/lakehouse_integration.py). Find ReadSchema and PushedFilters. Predict which columns are unnecessary for a source-only filtered count.
+3. Use the [history queries](important-sql-queries.md) to compare the first nonempty payment snapshot with the current one. Predict the effect of a 100-paise correction and a 1,500-paise late insert. Check that the gateway demo balance is unchanged.

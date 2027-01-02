@@ -1,5 +1,9 @@
 # Changelog
 ## Unreleased
+- M04-F01 · Verify an independent SHA-256 of each parsed run before Bronze and on recovery. Preserve pre-fix roots for separate rebuilds.
+- Verify incremental Silver MERGE, precision, schema enforcement, recovery and Delta time travel using the pinned local Spark runtime.
+- Verify pending evidence checksums and row lineage before processing or resuming a lakehouse group.
+- Add a scoped M03 evidence export, immutable local input manifest and M04 Spark/Delta processing harness.
 - Poll for PostgreSQL container removal and preserve earlier test failures during cleanup.
 - Add M03 scoped file and payment change ingestion, raw evidence, row quarantine, audit history, incremental cursors and recovery.
 - Add a disposable CLI lab, seven-run demo and PostgreSQL integration checks in CI.

@@ -48,3 +48,12 @@ bank.json
 gateway.json
 settlements.json
 seed.sql
+
+# Local Spark and Delta runtime
+.runtime/
+artifacts/
+spark-warehouse/
+metastore_db/
+_delta_log/
+*.jar
+hs_err_pid*

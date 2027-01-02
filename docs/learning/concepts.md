@@ -26,3 +26,8 @@ A full load considers the entire supplied input. An incremental load handles ano
 Consider a capture from Monday corrected on Friday. Monday is event time. Friday's database write supplies source change time. The batch receipt timestamp is ingestion time. The row classification timestamp is processing time. File exports have no reliable change timestamp. Two captures can share an event timestamp, and a later correction may still show Monday. A strict timestamp filter would miss rows. M03 uses a change sequence for payments and a checksum ledger for files.
 
 A backfill deliberately reads history without moving the normal cursor. In [run 7](../ingestion.md) the balance gains ₹1,000 while the cursor stays at 4.
+
+## M04 · Evidence and current facts
+Bronze is a history of what arrived. Silver answers which version of a fact is current. A duplicate message still matters in Bronze because someone may need to explain why two deliveries produced one capture. The tested P1 correction replaces 100,000 paise with 100,100 in the current table. Adding both versions would overstate cash.
+
+Parquet stores columns separately so a reader can request just the fields it needs. Delta adds a transaction log that identifies the committed set of data files at each table version. Readers can select a previous version while the files and log entries still exist.

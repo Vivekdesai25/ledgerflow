@@ -5,8 +5,8 @@ Budget in hours. Each milestone includes tests and learning notes. P0 covers the
 |---|---:|---|---|---|
 | M01 Foundation | 3 | P0 | Verified locally | Independent main, rules, architecture, backlog and contribution checks |
 | M02 Sources | 5 | P0 | Verified locally | Recreate PostgreSQL, load and verify seeded cases, configure scale and rates |
-| M03 Ingestion | 6 | P0 | Implemented · awaiting merge | Replay a batch without duplicates, audit files and advance watermarks safely |
-| M04 Spark and Delta | 7 | P0 | Planned | Validate Bronze to Silver, quarantine invalid rows, prove merge and history |
+| M03 Ingestion | 6 | P0 | Merged · PR #2 | Replay a batch without duplicates, audit files and advance watermarks safely |
+| M04 Spark and Delta | 7 | P0 | Verified locally · awaiting merge | Validate Bronze to Silver, quarantine invalid rows, prove merge and history |
 | M05 Reconciliation | 8 | P0 | Planned | Match groups, historical rates, late corrections and ambiguous records against truth |
 | M06 Warehouse | 6 | P0 | Planned | dbt-duckdb facts and dimensions tie to source totals |
 | M07 Airflow | 5 | P0 | Planned | Run DAG and restart a failed task safely |
@@ -16,10 +16,12 @@ Budget in hours. Each milestone includes tests and learning notes. P0 covers the
 | M11 Delivery | 5 | P0 | Planned | Verify Actions and authorized zero-cost site with laptop off |
 | M12 Handover | 5 | P0 | Planned | Reproduce from clean setup, review limitations, learning guide and release |
 
-## Handover · 2027-01-01
-- Foundation and source work integrated on main. [Learning guide](docs/learning/README.md) covers M01–M03 and is part of milestone completion.
+## Handover · 2027-01-02
+- Foundation and source work integrated on main. [Learning guide](docs/learning/README.md) covers M01–M04 and is part of milestone completion.
 - M02 checkpoint passed 21 Python tests and repeatability checks for four CLI formats in both modes. PostgreSQL 16.16 recreated 11 tables in each of two fresh databases. Seven default batches matched independent expectations, including missing S3 and grouped S8. Seven invalid writes rejected. [Walkthrough](docs/learning/concepts.md).
 - Config seed 42 produced 40 orders, 33 captures, 31 batches and 26 credits totaling 5,972,950 paise. Sample integration checked counts and bank total. Only the default fixture has a full independent batch oracle. No live services required. Check GitHub Actions separately for hosted results.
-- [M01–M02 checkpoint](docs/m01-m02.md) verified local CI commands, both export modes, schema counts and teaching examples. M03 is implemented on feature/m03-incremental-ingestion for issue #1. Awaiting review and merge.
-- [M03 verification](docs/ingestion.md) passed 25 Python tests, 11 PostgreSQL ingestion tests and the M02 SQL suite. Seven deliveries ended at six current captures totaling 340,000 paise. M04 has not started. Review the pull request and hosted checks before any merge.
+- [M01–M02 checkpoint](docs/m01-m02.md) verified local CI commands, both export modes, schema counts and teaching examples. M03 merged at 6b97e5b through PR #2. Post-merge CI passed and issue #1 closed.
+- [M03 verification](docs/ingestion.md) passed 25 Python tests, 11 PostgreSQL ingestion tests and the M02 SQL suite. Seven deliveries ended at six current captures totaling 340,000 paise. The reviewed fix is part of main.
 - PR #2 cleanup review · three consecutive demonstrations exited 0 with zero containers remaining. [Failure simulations and fix](docs/learning/debugging-notes.md).
+- M04 issue #3 · 33 lightweight tests and 11 M03 PostgreSQL integration tests passed. The demo exported seven initial runs and two later runs. Both repeat exports added zero. [Lakehouse guide](docs/lakehouse.md). Local Spark integration passed with 26 Bronze rows, 22 current Silver facts, two rejects and one duplicate. Delta v1 and v2 payment balances were 450,000 and 451,600 paise. Recovery and stale replay passed. Check the PR for hosted results. No M05 work.
+- M04-F01 · Reproduced a one-paise parsed edit on a copy. Verified it now blocks new and resumed processing before Silver. The full demo retained 26 Bronze rows, 22 current facts and the ₹3,400 gateway baseline. [Legacy recovery](docs/lakehouse.md#parsed-input-integrity-and-legacy-roots).

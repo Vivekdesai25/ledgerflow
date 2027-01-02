@@ -27,3 +27,14 @@ An independent review observed a failure after the PostgreSQL tests passed. The 
 The [cleanup trap](../../scripts/check_postgres.sh) saves the incoming status and checks the exact container ID immediately, then up to 20 more times at 250 ms intervals. A stop error, listing error or timeout is reported and fails an otherwise successful run. An existing test failure keeps its original code.
 
 Ten simulated cases covered immediate and delayed removal, timeout and both Docker command failures with incoming codes 0 and 42. Three consecutive runs with cached PostgreSQL each passed all 11 integration tests, exited 0 and left no test containers.
+
+## M04 · Docker engine unavailable
+The initial baseline found no WSL Docker socket and reported a missing Docker Desktop Linux engine pipe. Once the engine became available, the Linux client reported Docker 29.10.2 and the same baseline passed all 11 ingestion tests. Check Docker Desktop availability before changing the loader or installing another engine.
+
+## M04 · More Delta versions than business changes
+The gateway table reached v2 before the historical insert. Reading the operation metrics in its Delta log showed that v2 inserted and updated zero rows. The simulated interruption occurred after the first MERGE committed and before its marker. The retry safely ran MERGE again. A deliberate stale payment MERGE also recorded a zero-write transaction. Check the operation metrics, scoped IDs and balance before treating a new table version as new cash.
+
+## M04-F01 · A one-paise edit passed the original checksum
+I reproduced the review finding on a copy of gateway run 3 from the original M04 demo. Changing 30,000 to 30,001 paise in the parsed JSON left the raw batch and lineage intact. The old verified_paths accepted it. Both amounts are positive integers, so an amount-range check would also pass.
+
+The [exporter](../../processing/export.py) now saves a separate digest of the exact bytes it publishes. [Verification](../../processing/state.py) checks those bytes before parsing and retains the original evidence check. The regression suite edits temporary copies before Bronze and after a simulated interruption. See [recovery guidance](../lakehouse.md#parsed-input-integrity-and-legacy-roots).

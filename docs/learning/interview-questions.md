@@ -49,3 +49,31 @@ A row-level reject is accounted for and recoverable from the original batch. Blo
 
 **What limits concurrency?**
 A session lock permits one ingestion worker. This simplifies abandoned-run recovery. Higher throughput would require partitioned ownership and carefully coordinated checkpoint updates.
+
+## M04 · Lakehouse design
+**Why retain original bytes if Bronze contains JSON text?**
+PostgreSQL JSONB can change whitespace and key order. A checksum verifies the original batch bytes. Row numbers associate parsed records with that delivery.
+
+**Why use Parquet in Bronze?**
+It stores typed columns and supports column pruning. A file alone has no table-wide update history. Immutable groups fit the evidence grain.
+
+**What does lazy evaluation change?**
+A DataFrame expression builds a plan. An action executes it. Timing plan construction alone misses the scan, shuffle and write.
+
+**What does the window protect against?**
+Several changes can target one payment in a single group. Reject contradictory equal versions first, then rank valid rows by source version and stable record ID.
+
+**Where is ACID guaranteed?**
+Each Delta transaction publishes one consistent table snapshot with atomic changes, isolation and durability subject to its storage. A separate manifest coordinates recovery across the three tables.
+
+**How does a late capture survive?**
+The export checks unprocessed run identities. Its event time can be older than the last observed date. Only its scoped source version determines replacement.
+
+**How would you evolve a financial schema?**
+Add a reviewed optional column in an isolated test. Reject incompatible amount types and unsupported contract versions. Do not turn on global automatic schema merging.
+
+**Can time travel replace backups?**
+No. Older snapshots still depend on retained files and transaction history. Independent recovery needs a separate retained copy.
+
+**Why verify both the original evidence and the parsed input before applying financial rules?**
+The first checksum detects changes to the delivery. The second checks the bytes Spark will read, including fields added by the exporter. A valid positive amount can still differ by one paise from the exported value. Conversely, unchanged bytes can contain an invalid status or refund. Business validation still has to check those rules.

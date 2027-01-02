@@ -14,3 +14,8 @@ P6 is a ₹500 capture with a ₹125 refund. The gateway charges ₹11.50 on the
 2. process reads a file, extracts ordered changes or retrieves saved bytes. register looks up the scoped checksum and starts a numbered attempt. Filename changes do not alter the checksum.
 3. apply_batch parses rows and starts a transaction. classify uses [normalization](../../ingestion/validation.py), compares payloads and records outcomes. Partial unique indexes protect accepted event and business versions.
 4. Run 5 of the [demo](../../ingestion/demo.py) raises an interruption before the watermark write. Run 6 uses the same batch ID and a new attempt. Check the [expected counters](../../tests/ingestion_postgres.py).
+
+## M04 · Follow a correction
+[Export](../../processing/export.py) checks the batch hash and saves each run separately. [State](../../processing/state.py) freezes pending keys. The [Spark session](../../processing/spark_session.py) uses two local workers, a 1 GiB heap, UTC, four shuffle partitions and no UI.
+
+[Quality](../../processing/quality.py) builds a DataFrame plan lazily. Selecting columns and adding validation expressions describe transformations. Actions such as count and writes trigger execution. A window groups related rows by scoped business ID and sorts valid versions newest first. Moving rows between workers to do this is a shuffle. A partition is a chunk of work. The [runner](../../processing/runner.py) coalesces tiny output groups to one Parquet file and guards each payment MERGE with a strict version comparison.

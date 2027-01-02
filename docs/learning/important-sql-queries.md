@@ -41,3 +41,19 @@ GROUP BY source, scope;
 The demo gateway scope has six facts worth 340,000 paise. The view selects the highest accepted version of each business key. Summing every payment version would count corrections twice. Keep bank and gateway totals separate.
 
 For rejects, join records to runs on run_id and batches on batch_id. Inspect reason, row_no and checksum before opening the original evidence. Inspect historical rejects even after a corrected delivery succeeds.
+
+## M04 · Inspect the decision plan
+Spark SQL examples for a retained demo root. Replace ROOT with its absolute path. Use a session with Delta extensions and a version from the actual history.
+
+```sql
+SELECT source, outcome, action, count(*) AS rows
+FROM parquet.`ROOT/quality/*`
+GROUP BY source, outcome, action;
+
+DESCRIBE HISTORY delta.`ROOT/silver/payments_current`;
+
+SELECT count(*) AS payments, sum(amount) AS paise
+FROM delta.`ROOT/silver/payments_current` VERSION AS OF 1;
+```
+
+The [MERGE](../../processing/runner.py) joins source, scope and business ID. A matched payment changes only when its source version increases. Delta version numbers identify table transactions. Payment change IDs identify upstream events. They are different sequences.

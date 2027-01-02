@@ -63,3 +63,12 @@ Gateway JSON carries event_id, payment_id, amount, status and occurred_at (origi
 [Settings](../config/sample.toml) feed the [sample generator](../generators/sample.py). Use inclusive dates in 2000–2099, 1–100 orders, 1–50 customers and 1–10 merchants. The worst case is 971 rows including gateway deliveries. Rates are integer probabilities from 0 to 100. Small samples can differ from the requested percentages.
 
 Each order has one attempt. Each capture can generate a duplicate message and a refund. Partial refunds return half the amount rounded down to paise. A missing settlement omits the allocation and batch. Otherwise a single-capture batch can charge an extra 100 paise. Positive proceeds can have a missing bank credit or a delayed posting. A full refund leaves a fee payable, so the sample emits no inbound deposit. The checker labels this no_credit_due. Actual fee collection for negative batches is outside M02. The fixed nine-order fixture remains the grouped settlement and retry example.
+
+## M04 data dictionary
+| Dataset | Grain and important columns |
+|---|---|
+| inputs and bronze | One detail per origin, run_id and row_no. input_id identifies a run, record_id a row. checksum and evidence locate bytes. payload is nullable parsed JSON text. schema_version is the source contract, version the source revision. outcome and reason retain the ingestion decision. |
+| quality and quarantine | Per Bronze row, action describes the decision. Stage and error identify rejection owner and cause. transformed_at is Spark processing time. Quarantine contains the rejected subset. |
+| silver | Current fact per source, scope and business_id. event_id links the source event, amount is BIGINT paise, event_time a UTC timestamp and fingerprint the normalized financial content. Payment images also retain changed_at, rule_id and attempt_id. record_id links to Bronze and its receipt timestamps. |
+
+See [table names and revision rules](lakehouse.md) for the separation of captures, credits and payment images.
