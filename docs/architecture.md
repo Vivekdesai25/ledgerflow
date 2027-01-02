@@ -44,7 +44,7 @@ flowchart LR
     W --> V[Latest accepted versions]
 ```
 
-Business timestamps miss later updates. A small trigger log provides ordered payment versions at the cost of serializing writers. Files use an identity ledger because arrivals can be out of order. Original bytes stay in PostgreSQL with run lineage. The current view and raw evidence provide a future export boundary. The M04 branch adds a Parquet writer after this boundary.
+Business timestamps miss later updates. A small trigger log provides ordered payment versions at the cost of serializing writers. Files use an identity ledger because arrivals can be out of order. Original bytes stay in PostgreSQL with run lineage. The current view and raw evidence provide a future export boundary. M04 adds a Parquet writer after this boundary.
 
 ## M04 · Local processing design
 ```mermaid
@@ -62,3 +62,6 @@ flowchart TD
     S --> M
 ```
 The [lakehouse guide](lakehouse.md) describes the boundaries. M03 remains the owner of source watermarks. The exporter reads each missing run from committed history, including a lower run ID committed later.
+
+## M05 · Scoped financial results
+A single PostgreSQL support snapshot per wave accompanies the export. Spark projects pinned payment and bank Delta versions and checks them against that snapshot. [Reconciliation SQL](reconciliation.md) publishes a bounded local SQLite history with a current pointer per scope. The temporal joins and financial calculations run after Spark projection.

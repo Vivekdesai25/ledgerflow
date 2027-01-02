@@ -62,3 +62,8 @@ Run `./scripts/check_postgres.sh` outside the lab. Cover the last three lines of
 1. Run the [export-only command](commands-cheatsheet.md). Inspect the first input's evidence reference and compare its checksum with sha256sum of the referenced file. Explain why hashing the parsed JSON could differ.
 2. With the Spark runtime available, inspect the projection plan from the [integration suite](../../tests/lakehouse_integration.py). Find ReadSchema and PushedFilters. Predict which columns are unnecessary for a source-only filtered count.
 3. Use the [history queries](important-sql-queries.md) to compare the first nonempty payment snapshot with the current one. Predict the effect of a 100-paise correction and a 1,500-paise late insert. Check that the gateway demo balance is unchanged.
+
+## M05 · Predict before querying
+1. Use the [inspection command](commands-cheatsheet.md) and replace the selection with S5. Explain why adding fee and shortfall would double count. Expected answer is 100 paise confirmed and zero unexplained.
+2. Join settlement_reconciliation to reconciliation_runs by run_id. Filter S7 and order by as_of. Find pending, overdue and two matched rows with late=1 across four snapshots.
+3. In a temporary copy of the [unit fixture test](../../tests/test_reconciliation.py), change the first credit to 97,801 paise. Predict −101 unexplained. Compare that overpayment to the unknown difference for S3.

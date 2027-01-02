@@ -31,3 +31,6 @@ A backfill deliberately reads history without moving the normal cursor. In [run 
 Bronze is a history of what arrived. Silver answers which version of a fact is current. A duplicate message still matters in Bronze because someone may need to explain why two deliveries produced one capture. The tested P1 correction replaces 100,000 paise with 100,100 in the current table. Adding both versions would overstate cash.
 
 Parquet stores columns separately so a reader can request just the fields it needs. Delta adds a transaction log that identifies the committed set of data files at each table version. Readers can select a previous version while the files and log entries still exist.
+
+## M05 · Three moments
+Authorization reserves funds. Capture collects the money. Settlement groups captures for payment to the merchant. Reconciliation compares that batch to its bank credit. Store ₹1,000 as 100,000 paise. At 230 basis points, divide 100,000 × 230 by 10,000 for a 2,300 paise fee and ₹977 due. Round half up once per payment (34.5 paise becomes 35). Only successful pre-settlement refunds reduce net. See the [worked totals](../reconciliation.md).
