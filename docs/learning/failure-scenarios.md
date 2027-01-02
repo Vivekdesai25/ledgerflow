@@ -27,3 +27,7 @@ Stop the group. Inspect the input ID and determine whether the file came from a 
 - Missing fee history leaves net unknown. Obtain reviewed historical evidence, then rerun with a corrected snapshot. Never fill it using the current rate.
 - Two bank IDs for one batch leave both amounts unallocated. Investigate bank evidence before correcting references. An equal amount is insufficient.
 - A write failure rolls back all result tables and the current pointer. [The rollback test](../../tests/test_reconciliation.py) interrupts the last insert, checks prior rows and retries successfully.
+
+## M05 · Publication and zero balances
+- A newer P1 cannot compensate for a stale P3. Inspect current_runs before using a returned run. Recover by supplying a complete snapshot with nondecreasing revisions and the missing supporting evidence. [Freshness policy](../reconciliation.md#current-and-historical-results).
+- Before chasing a missing deposit, check the batch net. ZERO_NET requires no cash. Keep a positive credit for investigation and never manufacture a zero-value bank row.

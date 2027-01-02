@@ -91,3 +91,6 @@ The first checksum detects changes to the delivery. The second checks the bytes 
 10. **Why preserve ambiguous deposits?** Amount coincidence cannot prove identity. Include cash in the bank control and withhold allocation.
 11. **What protects replay?** A deterministic run key, one transaction and a current pointer per scope. Historical totals must never be summed as current cash.
 12. **How do you prove completeness?** Compare selected Silver facts to source projections and independently verify [financial controls](../reconciliation.md). Unknown fees block a complete expected total.
+13. **Why can a later run be stale?** Its cutoff may advance while a payment revision regresses. Compare each ID against current evidence. A maximum across IDs hides partial regression.
+14. **Can late cash resolve an exception without a payment change?** Yes. The bank can add a new reference while preserving all earlier evidence and payment versions.
+15. **Why distinguish ZERO_NET from MATCHED?** No deposit was required or observed. A match would inflate the count of reconciled deposits, while overdue would create a false collection task.
