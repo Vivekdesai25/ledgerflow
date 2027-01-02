@@ -101,6 +101,7 @@ def run_checks(spark, root):
     parts = list(bronze_path.glob("*.parquet"))
     original = [digest(p.read_bytes()) for p in parts]
     bronze = spark.read.parquet(str(bronze_path))
+    assert len(parts) == 1
     assert bronze.count() == 23
     assert bronze.select("record_id").distinct().count() == 23
     for row in bronze.select("checksum", "evidence").distinct().collect():
@@ -150,6 +151,9 @@ def run_checks(spark, root):
     old = read("payments", previous)
     assert balance(old) == (8, 450000)
     assert balance(read("payments")) == (9, 451600)
+    assert spark.read.parquet(str(root / "bronze" / second.name)).count() == 3
+    print("Final gateway demo 6/340000, historical 1/100000, bank 6/407510")
+    print("Final gateway history", history(spark, paths["gateway"]))
     timeline = history(spark, paths["payments"])
     assert timeline[-1][0] > previous and timeline[-1][1] == "MERGE"
     print("Payment history", timeline, "time travel", previous, "8/450000 -> 9/451600")
@@ -183,6 +187,14 @@ if __name__ == "__main__":
     session = start(root)
     try:
         print("Spark", session.version, "startup seconds", round(time.monotonic() - before, 3))
+        sc = session.sparkContext
+        assert sc.master == "local[2]" and sc.defaultParallelism == 2
+        assert sc.getConf().get("spark.driver.memory") == "1g"
+        assert sc.uiWebUrl is None
+        assert session.conf.get("spark.sql.shuffle.partitions") == "4"
+        assert session.conf.get("spark.sql.session.timeZone") == "UTC"
+        print("Runtime", sc.master, "heap", sc.getConf().get("spark.driver.memory"),
+              "partitions", session.conf.get("spark.sql.shuffle.partitions"), "UTC, UI off")
         run_checks(session, root)
     finally:
         session.stop()

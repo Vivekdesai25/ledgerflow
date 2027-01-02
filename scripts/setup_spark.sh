@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .runtime/jars
+mkdir -p .runtime/tmp
+export TMPDIR="$PWD/.runtime/tmp"
 if [[ ! -x .runtime/java/bin/java ]] && ! java -version 2>&1 | grep -q 'version "17\.'; then
     url=https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jre_x64_linux_hotspot_17.0.21.1_2.tar.gz
     stage=$(mktemp -d .runtime/jre.XXXXXX)
@@ -18,7 +20,7 @@ if [[ ! -x .venv-spark/bin/python ]]; then
     python3 -m venv .venv-spark
 fi
 if [[ -z "${GITHUB_ACTIONS:-}" ]]; then export PIP_NO_CACHE_DIR=1; fi
-.venv-spark/bin/python -m pip install --disable-pip-version-check -q -r requirements-spark.txt
+.venv-spark/bin/python -m pip install --index-url https://pypi.org/simple --require-hashes --disable-pip-version-check -q -r requirements-spark.txt
 .venv-spark/bin/python -m pip check
 jar() {
     local dest=".runtime/jars/$1-4.0.1.jar"
